@@ -18,7 +18,7 @@
       </div>
       <div class="col-lg-6">
         <div class="kb-hero-img">
-          <div class="frame"><img src="{{ $hero }}" alt="Tenaga medis {{ config('kabari.hospital') }}" fetchpriority="high"></div>
+          <div class="frame"><img src="{{ $hero }}" alt="Dua tenaga kesehatan berjas putih di meja registrasi" fetchpriority="high"></div>
           <div class="badge-f b2"><i class="bi bi-broadcast"></i><span><b>Antrean langsung</b><br>nomor yang sedang dilayani</span></div>
           <div class="badge-f b1"><i class="bi bi-whatsapp"></i><span><b>Kabar otomatis</b><br>terlambat atau batal</span></div>
         </div>

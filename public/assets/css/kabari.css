@@ -219,7 +219,7 @@ body.tv .kb-sesi .dok { font-size: 1.3rem; }
 .kb-hero-img .b1 i { background: #dcf7e8; color: #137a4b; }
 .kb-hero-img .b2 { right: -10px; top: 24px; }
 .kb-hero-img .b2 i { background: var(--kb-jalan-bg); color: var(--accent-color); }
-@media (max-width: 575px) { .kb-hero-img .b1 { left: 8px; bottom: 12px; } .kb-hero-img .b2 { right: 8px; top: 12px; } .kb-hero-img .badge-f { padding: 8px 11px; font-size: 12px; } }
+@media (max-width: 575px) { .kb-hero-img .b1 { left: 8px; bottom: 12px; } .kb-hero-img .b2 { right: 8px; top: -30px; } .kb-hero-img .badge-f { padding: 8px 11px; font-size: 12px; } }
 
 /* ---------- profil dokter ---------- */
 .kb-prof { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; }

@@ -22,7 +22,7 @@
   <link href="{{ url('assets/vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ url('assets/css/main.css') }}" rel="stylesheet">
-  <link href="{{ url('assets/css/kabari.css') }}?v=4" rel="stylesheet">
+  <link href="{{ url('assets/css/kabari.css') }}?v=5" rel="stylesheet">
   <link href="{{ url('assets/css/kabari2.css') }}?v=21" rel="stylesheet">
 </head>
 <body class="kb-page {{ $bodyKelas ?? '' }}" data-base="{{ request()->getBaseUrl() }}">
