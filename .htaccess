@@ -1,0 +1,4 @@
+# Pengaman bila folder proyek tanpa sengaja terbuka dari web. Document root yang benar adalah folder public/.
+<FilesMatch "^(\.env.*|artisan|composer\.(json|lock)|.*\.(sql|log|bat|md))$">
+    Require all denied
+</FilesMatch>

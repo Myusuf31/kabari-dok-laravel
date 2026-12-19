@@ -1,0 +1,61 @@
+# Deploy otomatis ke hosting cPanel setiap ada push ke cabang "main". Panduan: DEPLOY.md
+# Repository secrets: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD (folder akun FTP = folder proyek Laravel, BUKAN public_html).
+# Berkas yang hanya ada di hosting (.env, foto unggahan admin) tidak dihapus.
+name: Deploy ke hosting
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Periksa sintaks PHP
+        run: find app bootstrap config database public routes -name "*.php" -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Pasang pustaka
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - name: Periksa aplikasi bisa dimuat
+        run: |
+          APP_KEY="base64:$(openssl rand -base64 32)" php artisan route:list > /dev/null
+          rm -f storage/logs/*.log
+
+      - name: Unggah ke hosting lewat FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          server-dir: ./
+          # .gitignore di storage/ sengaja ikut: FTP tidak mengunggah folder kosong
+          exclude: |
+            .git/**
+            .github/**
+            .env
+            tests/**
+            phpunit.xml
+            package.json
+            vite.config.js
+            jalankan-lokal.bat
+            README.md
+            DEPLOY.md

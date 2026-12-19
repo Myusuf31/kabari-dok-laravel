@@ -1,0 +1,5 @@
+# Unggahan admin: tidak boleh menjalankan skrip
+<FilesMatch "\.(php|phtml|php[0-9]|phar|html?|js)$">
+  Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes

@@ -1,0 +1,69 @@
+DAFTAR NAMA BERKAS FOTO DOKTER (taruh di folder ini, format .jpg/.png/.webp)
+
+== Klinik Kandungan ==
+aria-wibawa.jpg                              <- Dr. dr. Aria Wibawa, SpOG (K) FM
+supanji-raharja.jpg                          <- dr. Supanji Raharja, SpOG (K)., M.A.R.S
+a-prima-diana.jpg                            <- dr. A. Prima Diana, SpOG
+bima-suryantara.jpg                          <- dr. Bima Suryantara Sp.OG, Subsp. Obginsos
+
+== Klinik Anak ==
+restu-triwulandani-tolibin.jpg               <- dr. Restu Triwulandani Tolibin, SpA
+medita-prasetyo.jpg                          <- dr. Medita Prasetyo, SpA
+shinta-riana.jpg                             <- dr. Shinta Riana, SpA, M.Kes
+dina-rismawati.jpg                           <- dr. Dina Rismawati, SpA, MSc
+
+== Klinik THT ==
+nurmala.jpg                                  <- dr. Nurmala, SpTHT-KL, M.Kes
+
+== Klinik Mata ==
+sahila-ermawati.jpg                          <- dr. Sahila Ermawati Sp. M
+
+== Klinik Penyakit Dalam ==
+iin-novita-nurhidayati-mahmuda.jpg           <- dr. Iin Novita Nurhidayati Mahmuda, MSc., SpPD, Subsp. P.T.I.(K), FINASIM
+yogo-pardi-wibowo.jpg                        <- dr. Yogo Pardi Wibowo, Sp. PD
+
+== Klinik Saraf ==
+sulistyani.jpg                               <- dr. Sulistyani, SpN
+
+== Klinik Patologi Anatomi ==
+yuni-prastyo-kurniati.jpg                    <- dr. Yuni Prastyo Kurniati, M.M., Sp.PA
+
+== Klinik Paru ==
+musdalifah.jpg                               <- dr. Musdalifah, Sp.P, M.Kes
+
+== Klinik Radiologi ==
+miftakhul-ulum-mahfud.jpg                    <- dr. Miftakhul Ulum Mahfud, MMR., SpRad
+
+== Klinik Bedah Umum ==
+hitaputra-agung-wardhana.jpg                 <- dr. Hitaputra Agung Wardhana, SpB., FINACS
+aji-prabowo.jpg                              <- dr. Aji Prabowo, SpB
+linda-jana-sintaningtyas.jpg                 <- dr. Linda Jana Sintaningtyas, Sp.B., FINACS
+
+== Klinik Ortopedi ==
+hendra-cahya-kumara.jpg                      <- dr. Hendra Cahya Kumara, Sp. OT (K) Subsp, A (K)
+asep-santoso.jpg                             <- dr. Asep Santoso, Sp.OT, SubSpPL(K),M.Kes
+
+== Klinik Jiwa ==
+adriesti-herdaetha.jpg                       <- Dr. dr. Adriesti Herdaetha, SpKJ, Subsp.ENP (K), MH
+
+== Klinik Kulit dan Kelamin ==
+flora-ramona-sigit-prakoeswa.jpg             <- Dr. dr. Flora Ramona Sigit Prakoeswa, M.Kes, Sp.DVE, Dipl. STD-HIV/AIDS, FINSDV, FAADV
+ratih-pramuningtyas.jpg                      <- dr. Ratih Pramuningtyas, SpDVE, FINSDV
+
+== Klinik Gigi ==
+iin-ariestin.jpg                             <- drg. Iin Ariestin, MM, FISQUA
+suryasti-putri.jpg                           <- drg. Suryasti Putri
+
+== Klinik Jantung ==
+tyagita-verdena-rani-savitri.jpg             <- dr. Tyagita Verdena Rani Savitri, Sp.JP
+m-triadhy-nugraha-y.jpg                      <- dr. M. Triadhy Nugraha Y, SpJP(K), FIHA,FAPSIC
+
+== Klinik Rehabilitasi Medik ==
+wahidah.jpg                                  <- dr. Wahidah, Sp.KFR
+
+== Klinik Forensik ==
+busyra.jpg                                   <- dr. Busyra, M.Sc, Sp.F
+
+== Klinik Psikologi Klinis ==
+achmad-sholeh.jpg                            <- Achmad Sholeh, S.Psi., M.Psi., Psikolog
+
