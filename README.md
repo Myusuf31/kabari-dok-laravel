@@ -25,7 +25,7 @@ Pertama kali di komputer lain (butuh PHP 8.2+ dan Composer): `composer install`,
 ## Perintah
 - `php artisan kabari:reset-demo`: hapus semua data, isi ulang data contoh.
 - `php artisan kabari:terjadwal`: jalankan proses per menit satu kali (pengingat, konfirmasi, batas waktu).
-- Hosting dan deploy otomatis dari GitHub: lihat `DEPLOY.md`. Document root harus folder `public/`.
+- Hosting dan deploy otomatis dari GitHub: lihat `DEPLOY.md`.
 
 ## Catatan
 - Cek BPJS dan SIMRS Khanza masih SIMULASI dan diberi label demikian di halaman.

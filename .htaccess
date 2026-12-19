@@ -1,4 +1,8 @@
-# Pengaman bila folder proyek tanpa sengaja terbuka dari web. Document root yang benar adalah folder public/.
+# Folder proyek berada di dalam public_html: hanya isi folder public/ yang boleh terbuka dari web.
 <FilesMatch "^(\.env.*|artisan|composer\.(json|lock)|.*\.(sql|log|bat|md))$">
     Require all denied
 </FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

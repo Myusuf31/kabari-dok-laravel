@@ -1,5 +1,5 @@
 # Deploy otomatis ke hosting cPanel setiap ada push ke cabang "main". Panduan: DEPLOY.md
-# Repository secrets: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD (folder akun FTP = folder proyek Laravel, BUKAN public_html).
+# Repository secrets: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD (folder akun FTP = public_html/kabari-dok-laravel).
 # Berkas yang hanya ada di hosting (.env, foto unggahan admin) tidak dihapus.
 name: Deploy ke hosting
 
