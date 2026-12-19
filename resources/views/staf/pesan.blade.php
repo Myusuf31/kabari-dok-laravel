@@ -2,7 +2,7 @@
 @use('App\Services\PesanUnit')
 
 @section('isi')
-<div class="staf-h"><div><h1>Pesan Antar-Unit</h1><div class="kb-sub">Koordinasi cepat antara admisi, perawat poli, dokter, dan humas. Jangan menulis data medis pasien — cukup nomor antrean atau kode booking.</div></div>
+<div class="staf-h"><div><h1>Pesan Antar-Unit</h1><div class="kb-sub">Koordinasi cepat antara admisi, perawat poli, dokter, dan humas. Jangan menulis data medis pasien, cukup nomor antrean atau kode booking.</div></div>
   <span class="kb-live" id="piLive">Memuat…</span></div>
 <div class="row g-3">
   <div class="col-lg-4"><div class="kb-card">

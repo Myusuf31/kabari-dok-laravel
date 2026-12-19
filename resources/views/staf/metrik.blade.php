@@ -11,7 +11,7 @@
 <section class="mutu mb-4" id="mutu">
   <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
     <div><h2 class="kb-sec-title mb-0" style="font-size:1.25rem">Indikator Mutu Dokter &amp; Poli</h2>
-      <div class="kb-sub" style="font-size:13px">Ketepatan waktu mulai praktik, kepatuhan konfirmasi, dan pembatalan · <span id="muPeriode">—</span></div></div>
+      <div class="kb-sub" style="font-size:13px">Ketepatan waktu mulai praktik, kepatuhan konfirmasi, dan pembatalan · <span id="muPeriode">-</span></div></div>
     <div class="kb-chips" id="muHari"><button class="kb-chip" data-mu-hari="7">7 hari</button><button class="kb-chip on" data-mu-hari="30">30 hari</button><button class="kb-chip" data-mu-hari="60">60 hari</button></div>
   </div>
   <div id="muContoh"></div>
@@ -38,7 +38,7 @@
 <h2 class="kb-sec-title mt-4 mb-2" style="font-size:1.2rem">Per perubahan jadwal</h2>
 <div id="mtEvents" class="mb-4"></div>
 @if ($u['role'] === 'ADMIN')
-<h2 class="kb-sec-title mt-4 mb-2" style="font-size:1.2rem">Ekspor FHIR R4 <span class="kb-sub" style="font-size:.8rem">(bukti kesiapan SATUSEHAT — belum dikirim)</span></h2>
+<h2 class="kb-sec-title mt-4 mb-2" style="font-size:1.2rem">Ekspor FHIR R4 <span class="kb-sub" style="font-size:.8rem">(bukti kesiapan SATUSEHAT, belum dikirim)</span></h2>
 <div class="kb-card mb-4"><div class="d-flex gap-2 flex-wrap">
   @php
     $hari = Waktu::tanggal(Waktu::sekarang());
@@ -51,7 +51,7 @@
 <div id="mtAudit"></div>
 @push('skrip')
 @if (in_array($u['role'], ['ADMIN', 'HUMAS'], true))
-<script src="{{ url('assets/js/mutu.js') }}?v=2"></script>
+<script src="{{ url('assets/js/mutu.js') }}?v=3"></script>
 @endif
 @endpush
 @endsection

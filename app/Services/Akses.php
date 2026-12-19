@@ -63,11 +63,11 @@ class Akses
         ];
         $menu = $m[$u['role']] ?? [];
         if ($u['role'] === 'ADMIN') {
-            // menu admin dirangkum dalam satu dropdown "Staf IT" agar bilah menu tidak melebar
-            $menu = array_values(array_filter($menu, fn($m) => !in_array($m[0], ['dokter', 'walkin', 'perawat'], true)));
+            // pengaturan sistem dirangkum dalam kelompok "Staf IT"; pekerjaan harian tetap di atas
+            $menu = array_values(array_filter($menu, fn($m) => $m[0] !== 'dokter'));
             $menu[] = ['kelola', null, 'Staf IT', 'bi-gear', [
                 ['kelola_dokter', 'staf/kelola_dokter', 'Dokter & Jadwal'], ['cuti', 'staf/cuti', 'Cuti Dokter'], ['kelola_akun', 'staf/kelola_akun', 'Akun Staf'], ['kelola_kontak', 'staf/kelola_kontak', 'Kontak RS & Gambar'], ['kelola_simrs', 'staf/kelola_simrs', 'Integrasi SIMRS'], ['kelola_satusehat', 'staf/kelola_satusehat', 'Integrasi SATUSEHAT'], ['kelola_wa', 'staf/kelola_wa', 'Saluran WhatsApp'],
-                ['walkin', 'staf/walkin', 'Walk-in'], ['perawat', 'staf/perawat', 'Papan Poli'], ['dokter', 'staf/dokter', 'Dashboard Dokter']]];
+                ['dokter', 'staf/dokter', 'Dashboard Dokter']]];
         }
         if (config('kabari.demo_mode') && in_array($u['role'], ['ADMIN', 'ADMISI'], true)) $menu[] = ['demo', 'demo/kontrol', 'Demo', 'bi-sliders'];
         return $menu;

@@ -16,7 +16,7 @@
         Perubahan jadwal dari SIMRS otomatis dikabarkan ke pasien lewat WA.</div></div>
     @if ($apiSim && config('kabari.demo_mode'))<a class="kb-btn ghost sm" href="{{ url('simrs-khanza') }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Buka SIMRS Khanza (simulasi)</a>@endif
   </div>
-  @if ($apiSim)<div class="kb-alert warn mt-2 mb-0" style="font-size:13px"><i class="bi bi-info-circle-fill"></i><div><b>Sumber data: SIMRS Khanza SIMULASI</b> — SIMRS tiruan di server yang sama, menyediakan API dengan struktur data seperti Khanza.
+  @if ($apiSim)<div class="kb-alert warn mt-2 mb-0" style="font-size:13px"><i class="bi bi-info-circle-fill"></i><div><b>Sumber data: SIMRS Khanza SIMULASI</b>, yaitu SIMRS tiruan di server yang sama, menyediakan API dengan struktur data seperti Khanza.
     Adaptor KABARI-DOK di halaman ini <b>berjalan sungguhan</b> (memanggil API, membandingkan, menerapkan). Untuk SIMRS vendor rumah sakit: ganti alamat API & token, lalu sesuaikan pemetaan data bila formatnya berbeda.</div></div>@endif
   <div class="row g-3 mt-1">
     <div class="col-lg-6">
@@ -42,7 +42,7 @@
           @foreach (array_merge(array_map(fn($x) => 'Jadwal diperbarui: ' . $x, $dt['jadwal_berubah']), $dt['izin_diterapkan'], array_map(fn($x) => 'Dilewati: ' . $x, array_merge($dt['izin_dilewati'], $dt['registrasi_dilewati'])),
                 array_map(fn($x) => 'Dokter belum dikenali: ' . $x, $dt['dokter_tak_dikenal'])) as $b)
 <li>{{ $b }}</li>@endforeach</ul>@endif</div></div>@endif
-      <div class="kb-sub" style="font-size:13px"><b>Sinkron terakhir:</b> {!! $sync ? e(($sync['tanggal'] ?? '') . ' ' . ($sync['jam'] ?? '') . ' — ' . ($sync['ringkas'] ?? '')) : 'belum pernah' !!}</div>
+      <div class="kb-sub" style="font-size:13px"><b>Sinkron terakhir:</b> {!! $sync ? e(($sync['tanggal'] ?? '') . ' ' . ($sync['jam'] ?? '') . ': ' . ($sync['ringkas'] ?? '')) : 'belum pernah' !!}</div>
     </div>
   </div>
 </div>
@@ -67,7 +67,7 @@
     @if ($hasil)
       <div class="mt-3 kb-sub" style="color:var(--heading-color)">
         <b>{!! $hasil['diterapkan'] ? 'Diterapkan' : 'Hasil pemeriksaan' !!}:</b> {{ (int) $hasil['dokter_cocok'] }} dokter cocok{!! $hasil['kode_tak_dikenal'] ? ', kode tak dikenal: <b>' . e(implode(', ', $hasil['kode_tak_dikenal'])) . '</b>' : '' !!}.
-        @if ($hasil['diterapkan']) Sesi kosong dihapus: {{ (int) $hasil['sesi_dihapus'] }}.@if ($hasil['sesi_berpasien_tidak_cocok']) <b>Perhatian:</b> {{ (int) $hasil['sesi_berpasien_tidak_cocok'] }} sesi berpasien tidak lagi sesuai jadwal — tangani manual dari Ringkasan.@endif
+        @if ($hasil['diterapkan']) Sesi kosong dihapus: {{ (int) $hasil['sesi_dihapus'] }}.@if ($hasil['sesi_berpasien_tidak_cocok']) <b>Perhatian:</b> {{ (int) $hasil['sesi_berpasien_tidak_cocok'] }} sesi berpasien tidak lagi sesuai jadwal. Tangani manual dari Ringkasan.@endif
 @endif
         @if ($hasil['dokter'])<div class="mt-1" style="font-size:12.5px">{{ implode('; ', array_slice($hasil['dokter'], 0, 6)) }}{!! count($hasil['dokter']) > 6 ? '; …' : '' !!}</div>@endif
         @foreach (array_slice($hasil['galat'], 0, 8) as $g)<div style="color:var(--kb-batal)"><i class="bi bi-x-circle"></i> {{ $g }}</div>@endforeach
@@ -77,7 +77,7 @@
 
   <div class="col-lg-6"><div class="kb-card h-100">
     <h3 class="mb-1"><i class="bi bi-file-earmark-arrow-down text-primary"></i> Ekspor antrean (CSV)</h3>
-    <div class="kb-sub mb-3">Daftar pasien terdaftar per tanggal (nomor antrean, kode booking, jenis pasien Umum/BPJS) untuk dimasukkan ke SIMRS. Berkas memuat <b>data pribadi pasien</b> — simpan dan bagikan seperlunya. Setiap ekspor dicatat.</div>
+    <div class="kb-sub mb-3">Daftar pasien terdaftar per tanggal (nomor antrean, kode booking, jenis pasien Umum/BPJS) untuk dimasukkan ke SIMRS. Berkas memuat <b>data pribadi pasien</b>. Simpan dan bagikan seperlunya. Setiap ekspor dicatat.</div>
     <form method="get" action="{{ url('staf/simrs_unduh') }}" class="d-flex gap-2 flex-wrap">
       <input type="hidden" name="jenis" value="antrean">
       <input class="form-control" type="date" name="tanggal" value="{{ Waktu::tanggal(Waktu::sekarang()) }}" style="max-width:190px" required>

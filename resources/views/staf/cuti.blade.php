@@ -23,7 +23,7 @@
       <div class="d-flex gap-2 flex-wrap"><button class="kb-btn" type="submit"><i class="bi bi-check2"></i> Simpan &amp; kabari pasien</button><a class="kb-btn ghost" href="{{ url('staf/cuti') }}">Batal</a></div>
     @else
       <h3 class="mb-3">Tambah cuti</h3>
-      <div class="mb-3"><label for="dokter_id">Dokter</label><select class="form-control" id="dokter_id" name="dokter_id" required><option value="">— pilih —</option>
+      <div class="mb-3"><label for="dokter_id">Dokter</label><select class="form-control" id="dokter_id" name="dokter_id" required><option value="">Pilih dokter</option>
         @foreach ($dokter as $d)<option value="{{ (int) $d['id'] }}"{!! $f['dokter_id'] === (int) $d['id'] ? ' selected' : '' !!}>{{ $d['nama'] }} ({{ $d['poli'] }})</option>@endforeach</select></div>
       <div class="row g-3 mb-3">
         <div class="col-sm-6"><label for="mulai">Mulai</label><input class="form-control" type="date" id="mulai" name="mulai" min="{{ $hariIni }}" value="{{ $f['mulai'] }}" required></div>
@@ -40,7 +40,7 @@
     @foreach ($daftar as $c)
       <tr><td data-l="Dokter"><b style="color:var(--heading-color)">{{ $c['dokter'] }}</b><br><span class="kb-sub">{{ $c['poli'] }}</span></td>
         <td data-l="Tanggal cuti">{{ CutiDokter::rentang($c['mulai'], $c['selesai']) }}{!! $c['mulai'] <= $hariIni ? '<br><span class="pil telat">Sedang cuti</span>' : ($c['diingatkan'] ? '<br><span class="kb-sub">Dokter sudah diingatkan lewat WA</span>' : '') !!}</td>
-        <td data-l="Catatan">{{ $c['keterangan'] ?? '—' }}</td>
+        <td data-l="Catatan">{{ $c['keterangan'] ?? '-' }}</td>
         <td><form method="post" action="{{ url('staf/cuti') }}" onsubmit="return confirm('Hapus cuti ini? Sesi praktik dibuka lagi.')">@csrf<input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id" value="{{ (int) $c['id'] }}">
           <button class="kb-btn sm ghost"><i class="bi bi-trash"></i> Hapus</button></form></td></tr>
     @endforeach

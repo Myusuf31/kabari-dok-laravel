@@ -21,20 +21,61 @@
     t.textContent = msg; t.className = 'kb-toast on' + (err ? ' err' : '');
     clearTimeout(tt); tt = setTimeout(function () { t.className = 'kb-toast'; }, 3800);
   }
-  function kelas(st) { return { BATAL: 'batal', TERLAMBAT: 'telat', BERLANGSUNG: 'jalan', SELESAI: 'selesai' }[st] || 'ok'; }
-  var IKON = { ok: 'bi-check-circle-fill', telat: 'bi-hourglass-split', batal: 'bi-x-octagon-fill', jalan: 'bi-broadcast', selesai: 'bi-flag-fill' };
+  // Belum dijawab bukan "beres": hijau hanya setelah dokter memastikan hadir.
+  function kelas(st) { return { BATAL: 'batal', TERLAMBAT: 'telat', MENUNGGU_KONFIRMASI: 'telat', BERLANGSUNG: 'jalan', SELESAI: 'selesai', TERJADWAL: 'jadwal' }[st] || 'ok'; }
+  var IKON = { BATAL: 'bi-x-octagon-fill', TERLAMBAT: 'bi-clock-history', MENUNGGU_KONFIRMASI: 'bi-hourglass-split', BERLANGSUNG: 'bi-broadcast', SELESAI: 'bi-flag-fill', TERJADWAL: 'bi-calendar-check' };
   function pil(s) {
-    var k = kelas(s.status);
-    return '<span class="pil ' + k + '"><i class="bi ' + IKON[k] + '"></i>' + esc(s.label_status) + (s.status === 'TERLAMBAT' ? ' ±' + s.delay + ' mnt' : '') + '</span>';
+    return '<span class="pil ' + kelas(s.status) + '"><i class="bi ' + (IKON[s.status] || 'bi-check-circle-fill') + '" aria-hidden="true"></i>' + esc(s.label_status) + (s.status === 'TERLAMBAT' ? ' ±' + s.delay + ' mnt' : '') + '</span>';
   }
+  /** Ganti isi hanya bila berubah, supaya fokus keyboard & pilihan teks tidak hilang setiap kali data dimuat ulang. */
+  function gagal(id, e) { var el = $(id); if (el) { el.className = 'kb-live putus'; el.textContent = 'Gagal memuat, dicoba lagi otomatis. ' + e.message; } }
+  function isi(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
+  function fakta(daftar) { return '<dl class="st-fakta">' + daftar.map(function (x) { return '<div' + (x[2] ? ' class="awas"' : '') + '><dt>' + x[1] + '</dt><dd>' + esc(x[0]) + '</dd></div>'; }).join('') + '</dl>'; }
+  /** Satu baris sesi: jam, dokter, status, antrean, lalu aksi. Dipakai Ringkasan, Papan Poli, dan Dashboard Dokter. */
+  function baris(s, aksi) {
+    return '<div class="st-jam">' + esc(s.jam_mulai) + '<small>s.d. ' + esc(s.jam_selesai) + '</small></div>' +
+      '<div class="st-dok"><b>' + esc(s.dokter) + '</b><span>' + esc(s.poli) + (s.tutup ? ' · pendaftaran ditutup' : '') + '</span></div>' +
+      '<div class="st-stat">' + (macet(s) ? '<span class="pil batal"><i class="bi bi-telephone-fill" aria-hidden="true"></i>Belum menjawab, telepon</span>' : pil(s)) + '</div>' +
+      '<div class="st-antre">' + (s.terdaftar ? '<b>' + s.sisa + ' antre</b> <span>' + s.dilayani + ' dari ' + s.terdaftar + ' dilayani</span>' + (s.sedang ? '<span>Sekarang ' + esc(s.sedang) + '</span>' : '') : '<span>Belum ada pasien</span>') + '</div>' + (aksi || '');
+  }
+  /** Batas jawab terlewati dan dokter memang belum menjawab (tanda eskalasi tetap tersimpan setelah dokter dikabari terlambat). */
+  function macet(s) { return s.eskalasi && s.status === 'MENUNGGU_KONFIRMASI'; }
+  function urutJam(a, b) { return a.jam_mulai < b.jam_mulai ? -1 : a.jam_mulai > b.jam_mulai ? 1 : 0; }
   function aktif(s) { return s.status !== 'BATAL' && s.status !== 'SELESAI'; }
+
+  /* ---------- menu samping di HP: laci dengan tirai, Escape menutup, fokus kembali ke tombol ---------- */
+  var samping = $('stSamping'), buka = $('stBuka');
+  if (samping && buka) {
+    var tirai = null;
+    var laci = function (ya) {
+      samping.classList.toggle('buka', ya); buka.setAttribute('aria-expanded', ya);
+      if (ya) {
+        tirai = document.createElement('div'); tirai.className = 'st-tirai'; tirai.addEventListener('click', function () { laci(false); }); document.body.appendChild(tirai);
+        (samping.querySelector('[aria-current]') || samping.querySelector('a')).focus();
+      } else if (tirai) { tirai.remove(); tirai = null; buka.focus(); }
+    };
+    buka.addEventListener('click', function () { laci(!tirai); });
+    document.addEventListener('keydown', function (e) {
+      if (!tirai) return;
+      if (e.key === 'Escape') { laci(false); return; }
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call(samping.querySelectorAll('a, summary'), function (x) { return x.offsetParent !== null; }), a = document.activeElement;
+      if (e.shiftKey && a === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    window.addEventListener('resize', function () { if (tirai && window.innerWidth > 1023) laci(false); });
+  }
 
   /* ---------- aksi (tombol data-aksi) ---------- */
   var refresh = function () { };
+  function tutupMenu(x) { x.classList.remove('open'); x.querySelector('button').setAttribute('aria-expanded', 'false'); }
+  document.addEventListener('keydown', function (e) {
+    var x = e.key === 'Escape' && document.querySelector('.kb-menu.open');
+    if (x) { tutupMenu(x); x.querySelector('button').focus(); }
+  });
   document.addEventListener('click', function (e) {
     var m = e.target.closest('.kb-menu > button');
-    document.querySelectorAll('.kb-menu.open').forEach(function (x) { if (!m || x !== m.parentNode) x.classList.remove('open'); });
-    if (m) { m.parentNode.classList.toggle('open'); return; }
+    document.querySelectorAll('.kb-menu.open').forEach(function (x) { if (!m || x !== m.parentNode) tutupMenu(x); });
+    if (m) { m.setAttribute('aria-expanded', m.parentNode.classList.toggle('open')); return; }
     var b = e.target.closest('[data-aksi]'); if (!b || b.disabled) return;
     if (b.getAttribute('data-konfirm') && !confirm(b.getAttribute('data-konfirm'))) return;
     var delay = Number(b.getAttribute('data-delay') || 0);
@@ -62,7 +103,7 @@
     function it(aksi, jenis, delay, label, ikon, bahaya, konfirm) {
       return '<button type="button" class="' + (bahaya ? 'bahaya' : '') + '" data-sesi="' + i + '" data-aksi="' + aksi + '"' + (jenis ? ' data-jenis="' + jenis + '"' : '') + (delay ? ' data-delay="' + delay + '"' : '') + (konfirm ? ' data-konfirm="' + esc(konfirm) + '"' : '') + '><i class="bi ' + ikon + '"></i>' + label + '</button>';
     }
-    return '<div class="kb-menu"><button type="button" class="kb-btn sm ghost"><i class="bi bi-three-dots"></i> Ubah status</button><div class="list">' +
+    return '<div class="kb-menu"><button type="button" class="kb-btn sm ghost" aria-expanded="false" aria-label="Ubah status ' + esc(s.dokter) + '">Ubah status <i class="bi bi-chevron-down" aria-hidden="true"></i></button><div class="list">' +
       it('status', 'KONFIRMASI_HADIR', 0, 'Dokter hadir', 'bi-check2-circle') +
       it('status', 'TERLAMBAT', 15, 'Terlambat 15 menit', 'bi-hourglass-split') + it('status', 'TERLAMBAT', 30, 'Terlambat 30 menit', 'bi-hourglass-split') + it('status', 'TERLAMBAT', 60, 'Terlambat 60 menit', 'bi-hourglass-split') +
       '<button type="button" data-sesi="' + i + '" data-aksi="status" data-jenis="TERLAMBAT" data-lain="1"><i class="bi bi-pencil-square"></i>Terlambat lainnya (tulis menit)</button>' +
@@ -74,27 +115,27 @@
   /* ---------- papan admisi (ringkasan semua poli) ---------- */
   var adm = $('admBoard');
   if (adm) {
-    var tgl = adm.getAttribute('data-tanggal'), dAdm = null;
+    var tgl = adm.getAttribute('data-tanggal'), dAdm = null, pilihPoli = $('admPoli');
+    function barisAdm(s) {
+      return '<li class="st-baris' + (aktif(s) ? '' : ' st-lewat') + '">' + baris(s, '<div class="st-aksi"><a class="kb-btn sm ghost" href="' + BASE + '/staf/perawat?sesi=' + s.id + '" aria-label="Antrean ' + esc(s.dokter) + '">Antrean</a>' + (aktif(s) ? menuStatus(s) : '') + '</div>') + '</li>';
+    }
+    function kelompok(judul, ket, list) { return list.length ? '<h2 class="st-kel">' + judul + ' <span>' + ket + '</span></h2><ul class="st-daftar">' + list.map(barisAdm).join('') + '</ul>' : ''; }
     function renderAdm() {
       if (!dAdm) return;
-      var sum = { n: dAdm.sesi.length, p: 0, t: 0, b: 0 };
-      dAdm.sesi.forEach(function (s) { sum.p += s.terdaftar; if (s.status === 'TERLAMBAT') sum.t++; if (s.status === 'BATAL') sum.b++; });
-      $('admSum').innerHTML = '<div class="kb-card"><b>' + sum.n + '</b><span>Sesi praktik</span></div><div class="kb-card"><b>' + sum.p + '</b><span>Pasien terdaftar</span></div><div class="kb-card"><b>' + sum.t + '</b><span>Dokter terlambat</span></div><div class="kb-card"><b>' + sum.b + '</b><span>Praktik batal</span></div>';
-      $('admTgl').innerHTML = dAdm.hari.map(function (x) { return '<button class="kb-chip' + (x.tanggal === tgl ? ' on' : '') + '" data-tgl="' + x.tanggal + '">' + esc(x.label) + '</button>'; }).join('');
-      if (!dAdm.sesi.length) { adm.innerHTML = '<div class="kb-card kb-kosong"><i class="bi bi-calendar-x"></i>Tidak ada sesi praktik pada ' + esc(dAdm.label) + '.</div>'; return; }
-      var html = '', cur = null;
-      dAdm.sesi.forEach(function (s) {
-        if (s.poli_id !== cur) { if (cur !== null) html += '</div>'; cur = s.poli_id; html += '<div class="kb-poli-h"><span class="kode">' + esc(s.poli_kode) + '</span>' + esc(s.poli) + '</div><div class="row g-3">'; }
-        html += '<div class="col-12 col-md-6 col-xl-4"><article class="kb-card kb-sesi ' + kelas(s.status) + '">' +
-          '<div class="top"><div><div class="dok">' + esc(s.dokter) + '</div><div class="kb-sub"><i class="bi bi-clock"></i> ' + esc(s.jam_mulai) + '–' + esc(s.jam_selesai) + ' WIB' + (s.tutup ? ' · <i class="bi bi-door-closed"></i> ditutup' : '') + '</div></div>' + pil(s) + '</div>' +
-          (s.eskalasi ? '<div class="kb-alert warn"><i class="bi bi-exclamation-triangle-fill"></i><div>Dokter belum menjawab konfirmasi. Mohon dihubungi.</div></div>' : '') +
-          '<div class="kb-now"><div><small>Sedang dilayani</small><div class="big" style="font-size:1.5rem">' + esc(s.sedang || '—') + '</div></div><div class="text-end kb-sub">' + s.online + ' online · ' + s.loket + ' loket · ' + s.bpjs + ' BPJS</div></div>' +
-          '<div class="kb-stats"><div><b>' + s.terdaftar + '</b><span>Terdaftar</span></div><div><b>' + s.dilayani + '</b><span>Dilayani</span></div><div><b>' + s.sisa + '</b><span>Antre</span></div></div>' +
-          '<div class="d-flex gap-2 flex-wrap justify-content-between align-items-center mt-auto"><a class="kb-btn sm ghost" href="' + BASE + '/staf/perawat?sesi=' + s.id + '"><i class="bi bi-list-ol"></i> Antrean</a>' + (aktif(s) ? menuStatus(s) : '') + '</div></article></div>';
-      });
-      adm.innerHTML = html + '</div>';
+      var sum = { p: 0, t: 0, b: 0 }, poli = {};
+      dAdm.sesi.forEach(function (s) { sum.p += s.terdaftar; if (s.status === 'TERLAMBAT') sum.t++; if (s.status === 'BATAL') sum.b++; poli[s.poli_id] = s.poli; });
+      isi($('admSum'), fakta([[dAdm.sesi.length, 'sesi praktik'], [sum.p, 'pasien terdaftar'], [sum.t, 'dokter terlambat', sum.t > 0], [sum.b, 'praktik batal', sum.b > 0]]));
+      isi($('admTgl'), dAdm.hari.map(function (x) { return '<button type="button" class="kb-chip' + (x.tanggal === tgl ? ' on' : '') + '" aria-pressed="' + (x.tanggal === tgl) + '" data-tgl="' + x.tanggal + '">' + esc(x.label) + '</button>'; }).join(''));
+      var dipilih = poli[pilihPoli.value] ? pilihPoli.value : '';
+      isi(pilihPoli, '<option value="">Semua klinik</option>' + Object.keys(poli).sort(function (a, b) { return poli[a].localeCompare(poli[b]); }).map(function (id) { return '<option value="' + id + '">' + esc(poli[id]) + '</option>'; }).join(''));
+      pilihPoli.value = dipilih;
+      if (!dAdm.sesi.length) { isi(adm, '<div class="kb-card kb-kosong">Tidak ada praktik pada ' + esc(dAdm.label) + '. Pilih tanggal lain di atas.</div>'); return; }
+      var list = dAdm.sesi.filter(function (s) { return !dipilih || String(s.poli_id) === dipilih; }).sort(urutJam);
+      var perlu = list.filter(function (s) { return macet(s); }), jalan = list.filter(function (s) { return !macet(s) && aktif(s); }), usai = list.filter(function (s) { return !aktif(s); });
+      isi(adm, kelompok('Perlu ditindak', perlu.length + ' dokter belum menjawab konfirmasi', perlu) + kelompok('Jadwal praktik', jalan.length + ' sesi, urut jam', jalan) + kelompok('Selesai atau batal', usai.length + ' sesi', usai));
     }
-    refresh = function () { api('sesi', 'tanggal=' + tgl).then(function (d) { dAdm = d; renderAdm(); $('admLive').textContent = 'Langsung · diperbarui ' + d.jam + ' WIB'; }).catch(function (e) { $('admLive').textContent = 'Gagal memuat: ' + e.message; }); };
+    pilihPoli.addEventListener('change', renderAdm);
+    refresh = function () { api('sesi', 'tanggal=' + tgl).then(function (d) { dAdm = d; renderAdm(); $('admLive').className = 'kb-live'; $('admLive').textContent = 'Langsung · diperbarui ' + d.jam + ' WIB'; }).catch(function (e) { gagal('admLive', e); }); };
     document.addEventListener('click', function (e) { var c = e.target.closest('[data-tgl]'); if (c) { tgl = c.getAttribute('data-tgl'); refresh(); } });
     refresh(); setInterval(function () { if (!document.hidden && !document.querySelector('.kb-menu.open')) refresh(); }, 5000);
   }
@@ -108,31 +149,30 @@
     function renderOps(d) {
       var s = d.sesi, i = s.id, ak = aktif(s), sedang = d.sedang;
       var head = '<div class="staf-h"><div><h1>' + esc(s.dokter) + '</h1><div class="kb-sub">Klinik ' + esc(s.poli) + ' · ' + esc(s.jam_mulai) + '–' + esc(s.jam_selesai) + ' WIB' + (s.tutup ? ' · pendaftaran ditutup' : '') + '</div></div>' + pil(s) + '</div>';
-      var stats = '<div class="kb-sum"><div class="kb-card"><b>' + s.terdaftar + '</b><span>Terdaftar</span></div><div class="kb-card"><b>' + s.dilayani + '</b><span>Sudah dilayani</span></div><div class="kb-card"><b>' + s.sisa + '</b><span>Sisa antre</span></div><div class="kb-card"><b>' + esc(s.perkiraan_selesai || '—') + '</b><span>Perkiraan selesai</span></div></div>';
-      var now = '<div class="kb-now-lg mb-3"><small>Sedang dilayani</small><div class="no">' + esc(sedang ? sedang.label : '—') + '</div><div class="nm">' + esc(sedang ? sedang.nama : (s.status === 'BATAL' ? 'Praktik dibatalkan' : s.status === 'SELESAI' ? 'Sesi selesai' : 'Belum ada pasien dipanggil')) + '</div></div>';
       var ops = '';
       if (ak && mode === 'perawat') {
-        ops += '<div class="kb-ops mb-3">';
-        if (s.status !== 'BERLANGSUNG') ops += btn(i, 'mulai', 'Mulai sesi', { kelas: '', sm: false, ikon: 'bi-play-fill' });
-        ops += btn(i, 'next', sedang ? 'Selesai &amp; panggil berikutnya' : 'Panggil berikutnya', { sm: false, kelas: 'big', ikon: 'bi-megaphone-fill' });
-        if (sedang) ops += btn(i, 'noshow', 'Tidak hadir', { kelas: 'warn', sm: false, ikon: 'bi-person-x', konfirm: 'Tandai ' + sedang.label + ' tidak hadir dan panggil berikutnya?' });
-        ops += btn(i, 'selesai', 'Akhiri sesi', { kelas: 'ghost', sm: false, ikon: 'bi-flag', konfirm: 'Akhiri sesi ini? Pasien yang masih antre tidak akan dipanggil lagi.' });
-        ops += '</div>';
+        ops = '<div class="kb-ops">' + btn(i, 'next', sedang ? 'Selesai &amp; panggil berikutnya' : 'Panggil berikutnya', { sm: false, kelas: 'big utama', ikon: 'bi-megaphone-fill' });
+        if (sedang) ops += btn(i, 'noshow', 'Tidak hadir', { kelas: 'ghost', sm: false, konfirm: 'Tandai ' + sedang.label + ' tidak hadir dan panggil berikutnya?' });
+        if (s.status !== 'BERLANGSUNG') ops += btn(i, 'mulai', 'Mulai sesi', { kelas: 'ghost', sm: false });
+        ops += btn(i, 'selesai', 'Akhiri sesi', { kelas: 'ghost', sm: false, konfirm: 'Akhiri sesi ini? Pasien yang masih antre tidak akan dipanggil lagi.' }) + '</div>';
       }
-      if (ak) ops += '<div class="kb-card mb-3 d-flex gap-2 flex-wrap align-items-center"><b style="color:var(--heading-color)">Status dokter:</b> ' + btn(i, 'status', 'Hadir', { jenis: 'KONFIRMASI_HADIR', kelas: 'ghost' }) + btn(i, 'status', 'Terlambat 15', { jenis: 'TERLAMBAT', delay: 15, kelas: 'warn' }) + btn(i, 'status', '30', { jenis: 'TERLAMBAT', delay: 30, kelas: 'warn' }) + btn(i, 'status', '60', { jenis: 'TERLAMBAT', delay: 60, kelas: 'warn' }) + '<button type="button" class="kb-btn warn sm" data-sesi="' + i + '" data-aksi="status" data-jenis="TERLAMBAT" data-lain="1"><i class="bi bi-pencil-square"></i> Lainnya…</button>' + (s.tutup ? '' : btn(i, 'tutup', 'Tutup pendaftaran', { kelas: 'ghost', konfirm: 'Tutup pendaftaran untuk sesi ini?' })) + btn(i, 'status', 'Batal praktik', { jenis: 'BATAL', kelas: 'danger', konfirm: 'Batalkan praktik ' + s.dokter + '? Semua pasien terdaftar (' + s.sisa + ') akan dikabari lewat WhatsApp.' }) + '</div>';
+      var now = '<div class="st-panggil"><div><small>Sedang dilayani</small>' + (sedang ? '<div class="no">' + esc(sedang.label) + '</div><div>' + esc(sedang.nama) + '</div>' : '<div class="no kosong">' + (s.status === 'BATAL' ? 'Praktik dibatalkan' : s.status === 'SELESAI' ? 'Sesi selesai' : 'Belum ada pasien dipanggil') + '</div>') + '</div>' + ops + '</div>';
+      var stats = fakta([[s.sisa, 'masih antre'], [s.dilayani, 'sudah dilayani'], [s.terdaftar, 'terdaftar']].concat(s.perkiraan_selesai ? [[s.perkiraan_selesai, 'perkiraan selesai']] : []));
+      var st = '';
+      if (ak) st = '<div class="st-status"><b>Status dokter</b>' + btn(i, 'status', 'Hadir', { jenis: 'KONFIRMASI_HADIR', kelas: 'ghost' }) + [15, 30, 60].map(function (m) { return btn(i, 'status', 'Terlambat ' + m + ' mnt', { jenis: 'TERLAMBAT', delay: m, kelas: 'ghost' }); }).join('') + '<button type="button" class="kb-btn ghost sm" data-sesi="' + i + '" data-aksi="status" data-jenis="TERLAMBAT" data-lain="1">Terlambat lainnya</button>' + (s.tutup ? '' : btn(i, 'tutup', 'Tutup pendaftaran', { kelas: 'ghost', konfirm: 'Tutup pendaftaran untuk sesi ini?' })) + btn(i, 'status', 'Batalkan praktik', { jenis: 'BATAL', kelas: 'danger', konfirm: 'Batalkan praktik ' + s.dokter + '? Semua pasien terdaftar (' + s.sisa + ') akan dikabari lewat WhatsApp.' }) + '</div>';
       var rows = d.antrean.map(function (k) {
         var cls = k.status === 'DILAYANI' ? 'sedang' : (k.status === 'SELESAI' || k.status === 'TIDAK_HADIR' || k.status === 'BATAL' || k.status === 'DIJADWAL_ULANG') ? 'lewat' : '';
         return '<tr class="' + cls + '"><td data-l="No"><span class="lbl">' + esc(k.label) + '</span></td><td data-l="Nama">' + esc(k.nama) + (k.bayar === 'BPJS' ? ' <span class="tag bpjs" title="Kartu ' + esc(k.bpjs || '') + ' (simulasi)">BPJS</span>' : '') +
           (k.no_rm ? ' <span class="tag">RM ' + esc(k.no_rm) + '</span>' : k.jenis_pasien === 'BARU' ? ' <span class="tag">Pasien baru</span>' : '') + '</td>' +
           (mode === 'perawat' ? '<td data-l="WA">' + esc(k.wa) + '</td>' : '') +
           '<td data-l="Daftar via"><span class="tag ' + (k.sumber === 'LOKET' ? 'loket' : (k.sumber === 'SIMRS' ? 'simrs' : 'online')) + '">' + (k.sumber === 'LOKET' ? 'Loket' : (k.sumber === 'SIMRS' ? 'SIMRS' : 'Online')) + '</span></td>' +
-          '<td data-l="Status">' + esc(STT[k.status] || k.status) + (k.respons && k.respons !== 'MENUNGGU' ? ' <span class="tag">' + esc(k.respons.replace('_', ' ').toLowerCase()) + '</span>' : '') + '</td><td data-l="Estimasi">' + (k.status === 'TERDAFTAR' || k.status === 'DILAYANI' ? '±' + esc(k.estimasi || '—') : '—') + '</td></tr>';
+          '<td data-l="Status">' + esc(STT[k.status] || k.status) + (k.respons && k.respons !== 'MENUNGGU' ? ' <span class="tag">' + esc(k.respons.replace('_', ' ').toLowerCase()) + '</span>' : '') + '</td><td data-l="Estimasi">' + (k.status === 'TERDAFTAR' || k.status === 'DILAYANI' ? '±' + esc(k.estimasi || '-') : '-') + '</td></tr>';
       }).join('');
-      var tbl = '<div class="kb-card" style="padding:8px 8px"><table class="kb-tbl"><thead><tr><th>No</th><th>Nama</th>' + (mode === 'perawat' ? '<th>WA</th>' : '') + '<th>Via</th><th>Status</th><th>Estimasi</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="kb-sub">Belum ada pasien terdaftar.</td></tr>') + '</tbody></table></div>';
-      pb.innerHTML = head + stats + now + ops + tbl;
-      $('opsLive').textContent = 'Langsung · diperbarui ' + d.jam + ' WIB';
+      var tbl = '<div class="kb-card" style="padding:8px 8px"><table class="kb-tbl"><thead><tr><th>No</th><th>Nama</th>' + (mode === 'perawat' ? '<th>WA</th>' : '') + '<th>Via</th><th>Status</th><th>Estimasi</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="kb-sub">Belum ada pasien terdaftar. Pasien muncul di sini setelah mendaftar online atau di loket.</td></tr>') + '</tbody></table></div>';
+      isi(pb, head + now + stats + st + tbl);
+      $('opsLive').className = 'kb-live'; $('opsLive').textContent = 'Langsung · diperbarui ' + d.jam + ' WIB';
     }
-    refresh = function () { if (!sid) return; api('detail', 'id=' + sid).then(renderOps).catch(function (e) { $('opsLive').textContent = 'Gagal memuat: ' + e.message; }); };
+    refresh = function () { if (!sid) return; api('detail', 'id=' + sid).then(renderOps).catch(function (e) { gagal('opsLive', e); }); };
     refresh(); setInterval(function () { if (!document.hidden) refresh(); }, 4000);
   }
 
@@ -142,9 +182,9 @@
     var dest = pick.getAttribute('data-dest');
     api('sesi', 'tanggal=' + pick.getAttribute('data-tanggal')).then(function (d) {
       if (!d.sesi.length) { pick.innerHTML = '<div class="kb-card kb-kosong"><i class="bi bi-calendar-x"></i>Tidak ada sesi praktik pada ' + esc(d.label) + '.</div>'; return; }
-      pick.innerHTML = '<div class="row g-3">' + d.sesi.map(function (s) {
-        return '<div class="col-12 col-md-6 col-xl-4"><a class="kb-card kb-sesi ' + kelas(s.status) + ' text-decoration-none" href="' + BASE + '/staf/' + dest + '?sesi=' + s.id + '"><div class="top"><div><div class="dok">' + esc(s.dokter) + '</div><div class="kb-sub">' + esc(s.poli) + ' · ' + esc(s.jam_mulai) + '–' + esc(s.jam_selesai) + '</div></div>' + pil(s) + '</div><div class="kb-stats"><div><b>' + s.terdaftar + '</b><span>Terdaftar</span></div><div><b>' + s.dilayani + '</b><span>Dilayani</span></div><div><b>' + s.sisa + '</b><span>Antre</span></div></div></a></div>';
-      }).join('') + '</div>';
+      pick.innerHTML = '<ul class="st-daftar">' + d.sesi.slice().sort(urutJam).map(function (s) {
+        return '<li' + (aktif(s) ? '' : ' class="st-lewat"') + '><a class="st-baris pilih" href="' + BASE + '/staf/' + dest + '?sesi=' + s.id + '">' + baris(s) + '</a></li>';
+      }).join('') + '</ul>';
     }).catch(function (e) { pick.innerHTML = '<div class="kb-alert err">' + esc(e.message) + '</div>'; });
   }
 
@@ -202,16 +242,16 @@
   if (evl) {
     function evMuat() {
       api('events').then(function (d) {
-        $('evLive').textContent = 'Langsung · diperbarui ' + d.jam + ' WIB';
+        $('evLive').className = 'kb-live'; $('evLive').textContent = 'Langsung · diperbarui ' + d.jam + ' WIB';
         if (!d.events.length) { evl.innerHTML = '<div class="kb-card kb-kosong"><i class="bi bi-calendar-check"></i>Belum ada perubahan jadwal. Bila dokter terlambat atau batal, tercatat di sini.</div>'; return; }
         evl.innerHTML = '<div class="kb-card" style="padding:8px"><table class="kb-tbl"><thead><tr><th>Waktu</th><th>Perubahan</th><th>Dokter</th><th>Pasien</th><th>Terkirim</th><th></th></tr></thead><tbody>' + d.events.map(function (e) {
           var j = JENIS[e.jenis] || [e.jenis, 'selesai'];
           return '<tr><td data-l="Waktu">' + esc(e.jam) + '<br><span class="kb-sub">' + esc(e.hari) + '</span></td><td data-l="Perubahan"><span class="pil ' + j[1] + '">' + esc(j[0]) + (e.delay ? ' ±' + e.delay + ' mnt' : '') + '</span></td>' +
             '<td data-l="Dokter"><b>' + esc(e.dokter) + '</b><br><span class="kb-sub">' + esc(e.poli) + ' · ' + esc(e.tanggal_label) + ' ' + esc(e.jam_mulai) + '</span></td>' +
             '<td data-l="Pasien"><b>' + e.terdampak + '</b> terdampak · ' + e.membalas + ' membalas' + (e.perlu_ditelepon ? ' · <b style="color:var(--kb-batal)">' + e.perlu_ditelepon + ' perlu ditelepon</b>' : '') + (e.ditelepon ? ' · ' + e.ditelepon + ' sudah ditelepon' : '') + '</td>' +
-            '<td data-l="Terkirim">' + (e.detik_terakhir == null ? '—' : e.detik_terakhir + ' dtk') + '</td><td><a class="kb-btn sm" href="' + BASE + '/staf/perubahan_detail?id=' + e.id + '">Detail</a></td></tr>';
+            '<td data-l="Terkirim">' + (e.detik_terakhir == null ? '-' : e.detik_terakhir + ' dtk') + '</td><td><a class="kb-btn sm" href="' + BASE + '/staf/perubahan_detail?id=' + e.id + '">Detail</a></td></tr>';
         }).join('') + '</tbody></table></div>';
-      }).catch(function (e) { $('evLive').textContent = 'Gagal memuat: ' + e.message; });
+      }).catch(function (e) { gagal('evLive', e); });
     }
     evMuat(); setInterval(function () { if (!document.hidden) evMuat(); }, 5000);
   }
@@ -226,23 +266,23 @@
       var j = JENIS[d.jenis] || [d.jenis, 'selesai'];
       var head = '<div class="staf-h"><div><h1>' + esc(d.dokter) + '</h1><div class="kb-sub">Klinik ' + esc(d.poli) + ' · ' + esc(d.tanggal_label) + ' ' + esc(d.jam_mulai) + ' WIB · tercatat ' + esc(d.jam) + ' oleh ' + esc(d.sumber.replace('_', ' ').toLowerCase()) + '</div></div><span class="pil ' + j[1] + '">' + esc(j[0]) + (d.delay ? ' ±' + d.delay + ' mnt' : '') + '</span></div>';
       var sum = '<div class="kb-card mb-3" style="font-size:1.05rem"><b>' + d.terdampak + ' terdampak</b> · ' + d.terkirim + ' terkirim · <b style="color:var(--kb-ok)">' + d.membalas + ' membalas</b> · <b style="color:var(--kb-batal)">' + d.perlu_ditelepon + ' perlu ditelepon</b> · ' + d.ditelepon + ' sudah ditelepon' + (d.gagal ? ' · ' + d.gagal + ' gagal' : '') +
-        '<div class="kb-sub mt-1">Waktu terkirim rata-rata ' + (d.detik_terkirim == null ? '—' : d.detik_terkirim + ' detik') + ' · terlama ' + (d.detik_terakhir == null ? '—' : d.detik_terakhir + ' detik') + ' (target &lt; 60 detik)</div></div>';
+        '<div class="kb-sub mt-1">Waktu terkirim rata-rata ' + (d.detik_terkirim == null ? '-' : d.detik_terkirim + ' detik') + ' · terlama ' + (d.detik_terakhir == null ? '-' : d.detik_terakhir + ' detik') + ' (target &lt; 60 detik)</div></div>';
       var rows = d.pasien.map(function (p) {
         var s = NST[p.status] || [p.status, 'selesai'];
         var aksi = '';
         if (p.status === 'PERLU_DITELEPON' && bisa) aksi = '<button class="kb-btn sm" data-tel="' + p.id + '"><i class="bi bi-telephone"></i> Sudah ditelepon</button>';
-        else if (p.status === 'DITELEPON') aksi = '<span class="kb-sub">' + esc(p.oleh || '') + (p.catatan ? ' — ' + esc(p.catatan) : '') + '</span>';
-        var rs = p.respons ? esc(RSP[p.respons] || p.respons) : '—';
+        else if (p.status === 'DITELEPON') aksi = '<span class="kb-sub">' + esc(p.oleh || '') + (p.catatan ? ': ' + esc(p.catatan) : '') + '</span>';
+        var rs = p.respons ? esc(RSP[p.respons] || p.respons) : '-';
         if (p.status_kunjungan === 'DIJADWAL_ULANG') rs += ' <span class="tag">sudah pindah</span>';
         var baris = '<tr><td data-l="No"><span class="lbl">' + esc(p.label) + '</span></td><td data-l="Nama">' + esc(p.nama) + '<br><span class="kb-sub">' + esc(p.wa) + '</span></td><td data-l="Status"><span class="pil ' + s[1] + '">' + esc(s[0]) + '</span></td><td data-l="Jawaban">' + rs + '</td>' +
-          '<td data-l="Kirim/Baca/Balas">' + esc(p.terkirim || '—') + ' / ' + esc(p.dibaca || '—') + ' / ' + esc(p.dibalas || '—') + '</td><td data-l="Aksi">' + aksi + '</td></tr>';
+          '<td data-l="Kirim/Baca/Balas">' + esc(p.terkirim || '-') + ' / ' + esc(p.dibaca || '-') + ' / ' + esc(p.dibalas || '-') + '</td><td data-l="Aksi">' + aksi + '</td></tr>';
         if (formBuka === p.id) baris += '<tr><td colspan="6"><form class="d-flex gap-2 flex-wrap align-items-center" data-form="' + p.id + '"><select class="form-control" style="max-width:240px" name="hasil"><option value="TETAP_DATANG">Pasien tetap datang</option><option value="RESCHEDULE">Pasien pilih jadwal lain</option><option value="BATAL">Pasien membatalkan</option><option value="TIDAK_TERHUBUNG">Tidak terhubung</option></select><input class="form-control" style="max-width:320px" name="catatan" maxlength="300" placeholder="Catatan (opsional)"><button class="kb-btn sm" type="submit">Simpan</button><button class="kb-btn sm ghost" type="button" data-tel-batal>Batal</button></form></td></tr>';
         return baris;
       }).join('');
       evd.innerHTML = head + sum + '<div class="kb-card" style="padding:8px"><table class="kb-tbl"><thead><tr><th>No</th><th>Pasien</th><th>Status pesan</th><th>Jawaban</th><th>Kirim / baca / balas</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="kb-sub">Tidak ada pasien terdampak.</td></tr>') + '</tbody></table></div>';
-      $('evLive').textContent = 'Langsung · diperbarui ' + d.jam_sekarang + ' WIB';
+      $('evLive').className = 'kb-live'; $('evLive').textContent = 'Langsung · diperbarui ' + d.jam_sekarang + ' WIB';
     }
-    refresh = function () { if (formBuka) return; api('event_detail', 'id=' + evId).then(evRender).catch(function (e) { $('evLive').textContent = 'Gagal memuat: ' + e.message; }); };
+    refresh = function () { if (formBuka) return; api('event_detail', 'id=' + evId).then(evRender).catch(function (e) { gagal('evLive', e); }); };
     evd.addEventListener('click', function (e) {
       var t = e.target.closest('[data-tel]'); if (t) { formBuka = Number(t.getAttribute('data-tel')); api('event_detail', 'id=' + evId).then(evRender); return; }
       if (e.target.closest('[data-tel-batal]')) { formBuka = 0; refresh(); }
@@ -258,20 +298,20 @@
   var mtk = $('mtKartu');
   if (mtk) {
     function kartuM(judul, nilai, target, ok, ket) {
-      return '<div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">' + judul + '</div><div style="font:800 2rem/1.1 var(--heading-font);color:' + (nilai == null ? '#8791a3' : ok ? 'var(--kb-ok)' : 'var(--kb-telat)') + '">' + (nilai == null ? '—' : nilai + '%') + '</div><div class="kb-sub mt-1" style="font-size:12.5px">Target ' + target + '</div>' + (ket ? '<div class="kb-sub" style="font-size:12.5px">' + ket + '</div>' : '') + '</div></div>';
+      return '<div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">' + judul + '</div><div style="font:800 2rem/1.1 var(--heading-font);color:' + (nilai == null ? '#566176' : ok ? 'var(--kb-ok)' : 'var(--kb-telat)') + '">' + (nilai == null ? '-' : nilai + '%') + '</div><div class="kb-sub mt-1" style="font-size:12.5px">Target ' + target + '</div>' + (ket ? '<div class="kb-sub" style="font-size:12.5px">' + ket + '</div>' : '') + '</div></div>';
     }
     function mtMuat() {
       api('metrik').then(function (m) {
-        $('mtLive').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID') + ' · ' + m.jumlah_perubahan + ' perubahan, ' + m.pasien_terdampak + ' pasien terdampak · komposisi pasien: ' + m.pasien_bpjs + ' BPJS (' + (m.persen_bpjs == null ? 0 : m.persen_bpjs) + '%), ' + m.pasien_umum + ' Umum';
+        $('mtLive').className = 'kb-live'; $('mtLive').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID') + ' · ' + m.jumlah_perubahan + ' perubahan, ' + m.pasien_terdampak + ' pasien terdampak · komposisi pasien: ' + m.pasien_bpjs + ' BPJS (' + (m.persen_bpjs == null ? 0 : m.persen_bpjs) + '%), ' + m.pasien_umum + ' Umum';
         mtk.innerHTML = kartuM('Notifikasi terkirim &lt; 60 detik', m.persen_notif_bawah_60_detik, '100%', m.persen_notif_bawah_60_detik >= 100) +
           kartuM('Pasien merespons mandiri', m.persen_respons_mandiri, '≥ 80%', m.persen_respons_mandiri >= 80) +
           kartuM('Penurunan kontak manual', m.penurunan_kontak_manual, '≥ 70%', m.penurunan_kontak_manual >= 70, m.rata_kontak_manual == null ? '' : 'Rata-rata ' + m.rata_kontak_manual + ' telepon / perubahan') +
           kartuM('Pendaftar dengan WA &amp; persetujuan', m.persen_pendaftar_wa_consent, '100%', m.persen_pendaftar_wa_consent >= 100);
         $('mtEvents').innerHTML = m.events.length ? '<div class="kb-card" style="padding:8px"><table class="kb-tbl"><thead><tr><th>Waktu</th><th>Perubahan</th><th>Dokter</th><th>Terdampak</th><th>Membalas</th><th>Ditelepon</th><th>Terkirim</th></tr></thead><tbody>' + m.events.map(function (e) {
           var j = JENIS[e.jenis] || [e.jenis, 'selesai'];
-          return '<tr><td data-l="Waktu">' + esc(e.jam) + ' ' + esc(e.hari) + '</td><td data-l="Perubahan"><span class="pil ' + j[1] + '">' + esc(j[0]) + '</span></td><td data-l="Dokter">' + esc(e.dokter) + '</td><td data-l="Terdampak">' + e.terdampak + '</td><td data-l="Membalas">' + e.membalas + '</td><td data-l="Ditelepon">' + (e.perlu_ditelepon + e.ditelepon) + '</td><td data-l="Terkirim">' + (e.detik_terakhir == null ? '—' : e.detik_terakhir + ' dtk') + '</td></tr>';
+          return '<tr><td data-l="Waktu">' + esc(e.jam) + ' ' + esc(e.hari) + '</td><td data-l="Perubahan"><span class="pil ' + j[1] + '">' + esc(j[0]) + '</span></td><td data-l="Dokter">' + esc(e.dokter) + '</td><td data-l="Terdampak">' + e.terdampak + '</td><td data-l="Membalas">' + e.membalas + '</td><td data-l="Ditelepon">' + (e.perlu_ditelepon + e.ditelepon) + '</td><td data-l="Terkirim">' + (e.detik_terakhir == null ? '-' : e.detik_terakhir + ' dtk') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<div class="kb-card kb-kosong"><i class="bi bi-bar-chart"></i>Belum ada perubahan jadwal untuk dihitung.</div>';
-      }).catch(function (e) { $('mtLive').textContent = 'Gagal memuat: ' + e.message; });
+      }).catch(function (e) { gagal('mtLive', e); });
       api('audit').then(function (a) {
         $('mtAudit').innerHTML = '<div class="kb-card" style="padding:8px"><table class="kb-tbl"><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Objek</th></tr></thead><tbody>' + a.items.map(function (x) {
           return '<tr><td data-l="Waktu">' + esc(x.jam) + ' · ' + esc(x.tanggal) + '</td><td data-l="Pelaku">' + esc(x.aktor) + '</td><td data-l="Aksi"><b>' + esc(x.aksi) + '</b></td><td data-l="Objek">' + esc(x.entitas || '') + (x.entitas_id ? ' #' + x.entitas_id : '') + '</td></tr>';
@@ -322,8 +362,10 @@
         list.innerHTML = d.items.length ? d.items.map(function (a) { var h = tuju(a); return '<' + (h ? 'a href="' + h + '"' : 'div') + ' class="it ' + (a.dibaca ? '' : 'baru') + '" style="display:block;text-decoration:none;color:inherit">' + esc(a.pesan) + '<br><small>' + esc(a.jam) + ' WIB' + (h ? ' · buka' : '') + '</small></' + (h ? 'a' : 'div') + '>'; }).join('') : '<div class="kb-sub p-3">Belum ada pemberitahuan.</div>';
       }).catch(function () { });
     }
-    $('bellBtn').addEventListener('click', function (e) { e.stopPropagation(); panel.classList.toggle('d-none'); });
-    document.addEventListener('click', function (e) { if (!bell.contains(e.target)) panel.classList.add('d-none'); });
+    $('bellBtn').addEventListener('click', function (e) { e.stopPropagation(); bukaBel(panel.classList.contains('d-none')); });
+    function bukaBel(ya) { panel.classList.toggle('d-none', !ya); $('bellBtn').setAttribute('aria-expanded', ya); }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.classList.contains('d-none')) { bukaBel(false); $('bellBtn').focus(); } });
+    document.addEventListener('click', function (e) { if (!bell.contains(e.target)) bukaBel(false); });
     $('bellRead').addEventListener('click', function (e) { e.preventDefault(); api('alerts_read', '', {}).then(muatBel); });
     muatBel(); setInterval(function () { if (!document.hidden) muatBel(); }, 6000);
   }

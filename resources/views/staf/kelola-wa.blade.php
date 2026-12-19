@@ -50,7 +50,7 @@
   <div class="d-flex gap-2 align-items-center flex-wrap mb-2"><code id="cbUrl" style="word-break:break-all">{{ $cbUrl }}</code>
     <button class="kb-btn ghost sm" type="button" onclick="navigator.clipboard.writeText(document.getElementById('cbUrl').textContent).then(()=>this.textContent='Tersalin')">Salin</button></div>
   @if ($lokal)<div class="kb-alert warn mb-2" style="font-size:13px"><i class="bi bi-exclamation-triangle-fill"></i><div>Alamat di atas memakai <b>localhost</b> sehingga <b>tidak bisa dihubungi server gateway</b>. Callback baru berfungsi setelah KABARI-DOK di-<i>hosting</i> (domain publik). Mengirim WA dari laptop tetap bisa.</div></div>@endif
-  <div class="kb-sub" style="font-size:12.5px">IP yang diizinkan tanpa kunci: <code>{{ config('kabari.wa_callback_ips') ?: '—' }}</code>. Bentuk yang dikenali: <code>{"from": "628…", "message": "1"}</code>
+  <div class="kb-sub" style="font-size:12.5px">IP yang diizinkan tanpa kunci: <code>{{ config('kabari.wa_callback_ips') ?: '-' }}</code>. Bentuk yang dikenali: <code>{"from": "628…", "message": "1"}</code>
     (juga <code>sender/number/remoteJid</code> dan <code>text/body/message.conversation</code>). Pesan dengan <code>fromMe: true</code> diabaikan.</div>
 </div>
 

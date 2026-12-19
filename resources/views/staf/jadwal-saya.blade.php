@@ -14,7 +14,7 @@
 <div class="row g-3 mb-3">
   <div class="col-md-4"><div class="kb-card h-100"><div class="kb-sub">Praktik berikutnya</div>
     @if ($b)<div class="jd-besar">{{ Waktu::pendek($b['tanggal']) }}</div><div>{{ $b['jam_mulai'] }}–{{ $b['jam_selesai'] }} WIB{!! $b['id'] ? ' · <b>' . (int) $b['pasien'] . ' pasien</b>' : '' !!}</div>
-    @else<div class="jd-besar">—</div><div class="kb-sub">Tidak ada praktik {{ JadwalDokter::MINGGU }} minggu ke depan.</div>@endif</div></div>
+    @else<div class="jd-besar">-</div><div class="kb-sub">Tidak ada praktik {{ JadwalDokter::MINGGU }} minggu ke depan.</div>@endif</div></div>
   <div class="col-md-4"><div class="kb-card h-100"><div class="kb-sub">7 hari ke depan</div><div class="jd-besar">{{ $j['tujuh']['sesi'] }} praktik</div><div>{{ $jam }} jam · <b>{{ $j['tujuh']['pasien'] }} pasien</b> terdaftar</div></div></div>
   <div class="col-md-4"><div class="kb-card h-100"><div class="kb-sub">Cuti saya</div>
     @forelse ($j['cuti'] as $c)<div class="{{ $loop->first ? 'jd-besar' : 'mt-2' }}">{{ $c['lagi'] <= 0 ? 'Sedang cuti' : JadwalDokter::lagi($c['lagi']) }}</div><div>{{ CutiDokter::rentang($c['mulai'], $c['selesai']) }}</div>

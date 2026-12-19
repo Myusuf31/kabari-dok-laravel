@@ -31,7 +31,7 @@
         <div class="col-6"><label>Status</label><select class="form-select" name="status">{!! $pilihan(Komplain::STATUS, $k['status']) !!}</select></div>
         <div class="col-6"><label>Prioritas</label><select class="form-select" name="prioritas">{!! $pilihan(['TINGGI' => 'Tinggi (4 jam)', 'SEDANG' => 'Sedang (24 jam)', 'RENDAH' => 'Rendah (72 jam)'], $k['prioritas']) !!}</select></div>
         <div class="col-6"><label>Penanggung jawab</label><input class="form-control" name="pic" value="{{ $k['pic'] ?? '' }}" maxlength="80" placeholder="{{ $u['nama'] }}"></div>
-        <div class="col-6"><label>Unit terkait</label><select class="form-select" name="unit"><option value="">—</option>{!! $pilihan(array_combine(Komplain::UNIT, Komplain::UNIT), $k['unit']) !!}</select></div>
+        <div class="col-6"><label>Unit terkait</label><select class="form-select" name="unit"><option value="">-</option>{!! $pilihan(array_combine(Komplain::UNIT, Komplain::UNIT), $k['unit']) !!}</select></div>
         <div class="col-12"><label>Kategori</label><select class="form-select" name="kategori">{!! $pilihan(Komplain::KATEGORI, $k['kategori']) !!}</select></div>
         <div class="col-12"><label>Catatan internal</label><textarea class="form-control" name="catatan" rows="2" maxlength="1000" placeholder="mis. pasien sudah ditelepon, menunggu klarifikasi unit"></textarea></div>
         @if ($k['kontak'])<div class="col-12"><label>Kirim tanggapan ke pasien (WA) <span class="kb-sub">opsional</span></label>

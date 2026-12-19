@@ -8,7 +8,7 @@
   <div class="col-lg-6">
     <div class="kb-card mb-3">
       <div class="kb-sub">Jam sistem</div>
-      <div id="kcJam" style="font:800 2.2rem/1.1 var(--heading-font);color:var(--heading-color)">—</div>
+      <div id="kcJam" style="font:800 2.2rem/1.1 var(--heading-font);color:var(--heading-color)">-</div>
       <div class="kb-sub" id="kcInfo"></div>
       <hr style="border-color:var(--kb-line)">
       <div class="mb-2"><b style="color:var(--heading-color)">Lompat ke</b></div>
@@ -60,7 +60,7 @@
         <button class="kb-btn sm ghost" data-wa-mode="simulasi"><i class="bi bi-phone"></i> Simulator saja</button>
         <button class="kb-btn sm ghost" data-wa-mode="gateway"{!! config('kabari.wa_gateway_url') === '' ? ' disabled title="WA_GATEWAY_URL belum diisi"' : '' !!}><i class="bi bi-whatsapp"></i> WA asli + simulator</button>
       </div>
-      <div class="kb-sub mt-2" style="font-size:12.5px">Bila WA asli bermasalah saat demo, pindah ke <b>Simulator saja</b> — alur tetap berjalan. WA asli dikirim ke pasien yang mendaftar lewat formulir, dan ke dokter yang nomornya diatur di Staf IT → Saluran WhatsApp.</div>
+      <div class="kb-sub mt-2" style="font-size:12.5px">Bila WA asli bermasalah saat demo, pindah ke <b>Simulator saja</b>, alur tetap berjalan. WA asli dikirim ke pasien yang mendaftar lewat formulir, dan ke dokter yang nomornya diatur di Staf IT → Saluran WhatsApp.</div>
     </div>
     <div class="kb-card">
       <div class="mb-2"><b style="color:var(--heading-color)">Data demo</b></div>

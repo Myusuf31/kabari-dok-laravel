@@ -36,7 +36,7 @@
     return { kelas: 'ok', ikon: 'bi-check2-all', teks: 'Semua beres' };
   }   // buka = id sesi yang formulir teleponnya sedang terbuka (jangan dirender ulang)
   var KAT = {
-    MACET: { kelas: 'batal', ikon: 'bi-telephone-fill', label: 'Belum menjawab — telepon' },
+    MACET: { kelas: 'batal', ikon: 'bi-telephone-fill', label: 'Belum menjawab, telepon' },
     MENUNGGU: { kelas: 'telat', ikon: 'bi-hourglass-split', label: 'Menunggu jawaban' },
     BELUM: { kelas: 'selesai', ikon: 'bi-dash-circle', label: 'Belum dikirimi WA' },
     HADIR: { kelas: 'ok', ikon: 'bi-check-circle-fill', label: 'Hadir' },
@@ -45,8 +45,8 @@
   };
 
   function ketSesi(s) {
-    if (s.kategori === 'MENUNGGU') return 'WA dikirim ' + esc(s.wa_dikirim || '—') + ' · batas jawab ' + esc(s.batas || '—') + (s.sisa_menit != null ? ' (sisa ' + s.sisa_menit + ' menit)' : '');
-    if (s.kategori === 'MACET') return 'Batas jawab ' + esc(s.batas || '—') + ' terlewati. Hubungi dokter langsung' + (s.telepon ? ' · sudah ditelepon ' + s.telepon + '×' : '') + '.';
+    if (s.kategori === 'MENUNGGU') return 'WA dikirim ' + esc(s.wa_dikirim || '-') + ' · batas jawab ' + esc(s.batas || '-') + (s.sisa_menit != null ? ' (sisa ' + s.sisa_menit + ' menit)' : '');
+    if (s.kategori === 'MACET') return 'Batas jawab ' + esc(s.batas || '-') + ' terlewati. Hubungi dokter langsung' + (s.telepon ? ' · sudah ditelepon ' + s.telepon + '×' : '') + '.';
     if (s.kategori === 'BELUM') return 'Konfirmasi otomatis akan dikirim sesuai jadwal, atau kirim sekarang.';
     return esc(s.keterangan || '');
   }

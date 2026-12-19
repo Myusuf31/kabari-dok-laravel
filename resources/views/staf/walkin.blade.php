@@ -10,7 +10,7 @@
     @if ($galat)<div class="kb-alert err mb-3" role="alert"><i class="bi bi-exclamation-triangle-fill"></i><div>{{ $galat }}</div></div>@endif
     <div class="mb-3"><label for="sesi">Dokter &amp; sesi</label>
       <select class="form-control" id="sesi" name="sesi" required>
-        <option value="">— pilih —</option>
+        <option value="">Pilih dokter dan sesi</option>
         @foreach ($opsi as $o)
           <option value="{{ (int) $o['id'] }}"{!! $isi['sesi'] === (int) $o['id'] ? ' selected' : '' !!}>{{ ($o['tanggal'] === $today ? 'Hari ini' : Waktu::pendek($o['tanggal'])) . ' · ' . $o['jam_mulai'] . '–' . $o['jam_selesai'] . ' · ' . $o['dokter'] . ' (' . $o['poli'] . ') · antre ' . $o['sisa'] }}</option>
         @endforeach

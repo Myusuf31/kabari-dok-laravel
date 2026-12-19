@@ -5,7 +5,7 @@
     $t = $m['total'];
     $rs = $m['rata_rs'];
     $l = $m['layanan'];
-    $pct = fn ($v) => $v === null ? '—' : str_replace('.', ',', (string) $v) . '%';
+    $pct = fn ($v) => $v === null ? '-' : str_replace('.', ',', (string) $v) . '%';
     $pil = fn ($st) => $st ? '<span class="pil ' . ['baik' => 'ok', 'perhatian' => 'telat', 'buruk' => 'batal'][$st] . '">' . ['baik' => 'Sesuai target', 'perhatian' => 'Sedikit di bawah target', 'buruk' => 'Di bawah target'][$st] . '</span>' : '';
 @endphp
 <div class="staf-h"><div><h1>Metrik Saya</h1><div class="kb-sub">{{ $m['nama'] }} · {{ $m['label'] }}</div></div>
@@ -15,7 +15,7 @@
 <div class="row g-3 mb-3">
   <div class="col-6 col-lg-3"><div class="kb-card h-100 mu-kpi"><div class="kb-sub">Mulai tepat waktu</div><div class="mu-big">{{ $pct($t['persen_tepat']) }}</div><div class="kb-sub">{{ $t['tepat'] }} dari {{ $t['berjalan'] }} praktik · rata-rata RS {{ $pct($rs['persen_tepat']) }}</div><div class="mt-2">{!! $pil($t['st_tepat']) !!}</div></div></div>
   <div class="col-6 col-lg-3"><div class="kb-card h-100 mu-kpi"><div class="kb-sub">Konfirmasi dijawab sendiri</div><div class="mu-big">{{ $pct($t['persen_konfirmasi']) }}</div><div class="kb-sub">{{ $t['dijawab_sendiri'] }} dari {{ $t['dikirimi'] }} · rata-rata RS {{ $pct($rs['persen_konfirmasi']) }}</div><div class="mt-2">{!! $pil($t['st_konfirmasi']) !!}</div></div></div>
-  <div class="col-6 col-lg-3"><div class="kb-card h-100 mu-kpi"><div class="kb-sub">Rata-rata keterlambatan</div><div class="mu-big">{!! $t['rata_telat'] === null ? '—' : $t['rata_telat'] . ' <small>menit</small>' !!}</div><div class="kb-sub">{{ $t['terlambat'] }} praktik terlambat</div></div></div>
+  <div class="col-6 col-lg-3"><div class="kb-card h-100 mu-kpi"><div class="kb-sub">Rata-rata keterlambatan</div><div class="mu-big">{!! $t['rata_telat'] === null ? '-' : $t['rata_telat'] . ' <small>menit</small>' !!}</div><div class="kb-sub">{{ $t['terlambat'] }} praktik terlambat</div></div></div>
   <div class="col-6 col-lg-3"><div class="kb-card h-100 mu-kpi"><div class="kb-sub">Praktik dibatalkan</div><div class="mu-big">{{ $t['batal'] }}</div><div class="kb-sub">{{ $t['batal_mendadak'] }} mendadak (kurang dari {{ App\Services\IndikatorMutu::BATAL_MENDADAK_JAM }} jam)</div></div></div>
 </div>
 

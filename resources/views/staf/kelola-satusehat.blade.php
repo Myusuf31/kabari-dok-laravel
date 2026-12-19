@@ -2,7 +2,7 @@
 @use('App\Services\Satusehat')
 
 @section('isi')
-<div class="staf-h"><div><h1>Integrasi SATUSEHAT</h1><div class="kb-sub">Koneksi sungguhan ke platform SATUSEHAT Kemenkes (FHIR R4) — lingkungan <b>{{ config('kabari.satusehat_env') }}</b>.</div></div>
+<div class="staf-h"><div><h1>Integrasi SATUSEHAT</h1><div class="kb-sub">Koneksi sungguhan ke platform SATUSEHAT Kemenkes (FHIR R4), lingkungan <b>{{ config('kabari.satusehat_env') }}</b>.</div></div>
   @if ($lengkap)<span class="pil ok"><i class="bi bi-shield-check"></i> Kredensial terisi · {{ config('kabari.satusehat_env') }}</span>@else<span class="pil telat"><i class="bi bi-key"></i> Kredensial belum lengkap</span>@endif</div>
 @if ($hasil)<div class="kb-alert ok mb-3"><i class="bi bi-check-circle-fill"></i><div>{{ $hasil }}</div></div>@endif
 
@@ -39,7 +39,7 @@
     <h3 class="mb-1"><span class="ss-no">2</span> Pasangkan dokter dengan nakes SATUSEHAT</h3>
     <div class="kb-sub mb-2" style="font-size:13px">Cari nakes lewat NIK (sandbox: <b>NIK nakes dummy</b>), lalu pasangkan ke dokter KABARI-DOK. Dibutuhkan untuk mengirim kunjungan.</div>
     <form method="post" class="row g-2">@csrf<input type="hidden" name="aksi" value="nakes">
-      <div class="col-sm-7"><select class="form-select" name="dokter" required><option value="">Pilih dokter…</option>@foreach ($dokter as $d)<option value="{{ (int) $d['id'] }}">{{ $d['nama'] . ' — ' . $d['poli'] }}</option>@endforeach</select></div>
+      <div class="col-sm-7"><select class="form-select" name="dokter" required><option value="">Pilih dokter…</option>@foreach ($dokter as $d)<option value="{{ (int) $d['id'] }}">{{ $d['nama'] . ', ' . $d['poli'] }}</option>@endforeach</select></div>
       <div class="col-sm-5 d-flex gap-2"><input class="form-control" name="nik" inputmode="numeric" maxlength="16" placeholder="NIK nakes" required><button class="kb-btn ghost"{!! $lengkap ? '' : ' disabled' !!}>Pasang</button></div>
     </form>
     @php

@@ -1,7 +1,7 @@
 @extends('layouts.staf', ['title' => 'Dashboard Humas', 'aktif' => 'humas'])
 
 @section('isi')
-<div class="staf-h"><div><h1>Dashboard Humas &amp; Marketing</h1><div class="kb-sub">Kepuasan pasien dan penanganan keluhan — agar keluhan selesai di dalam RS sebelum menjadi komplain terbuka di ruang publik.</div></div>
+<div class="staf-h"><div><h1>Dashboard Humas &amp; Marketing</h1><div class="kb-sub">Kepuasan pasien dan penanganan keluhan, agar keluhan selesai di dalam RS sebelum menjadi komplain terbuka di ruang publik.</div></div>
   <div class="kb-chips">@foreach ([7 => '7 hari', 30 => '30 hari', 90 => '90 hari'] as $h => $l)<a class="kb-chip{!! $d['hari'] === $h ? ' on' : '' !!}" href="?hari={!! $h !!}">{!! $l !!}</a>@endforeach</div></div>
 @if ($d['ada_contoh'])<div class="kb-alert warn mb-3" style="font-size:13px"><i class="bi bi-info-circle-fill"></i><div>Sebagian tiket komplain dan testimoni adalah <b>data contoh</b> untuk demo (diberi label "contoh"); data nyata dari pasien ikut dihitung.</div></div>@endif
 
@@ -9,7 +9,7 @@
   <div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">Rata-rata penilaian</div><div class="mu-big">{!! $fmt($d['rata']) !!} <small>/ 5 ★</small></div><div class="kb-sub" style="font-size:12.5px">{!! $d['ulasan'] !!} ulasan · {!! $fmt($d['persen_puas'], '%') !!} puas (4–5★)</div></div></div>
   <div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">Komplain terbuka</div><div class="mu-big" style="{!! $d['lewat_batas'] ? 'color:var(--kb-batal)' : '' !!}">{!! $d['terbuka'] !!}</div><div class="kb-sub" style="font-size:12.5px">{!! $d['lewat_batas'] !!} lewat batas tanggap · {!! $d['komplain'] !!} masuk periode ini</div></div></div>
   <div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">Ditanggapi tepat waktu</div><div class="mu-big">{!! $fmt($d['persen_tepat_waktu'], '%') !!}</div><div class="kb-sub" style="font-size:12.5px">median tanggap pertama {{ $tanggap }}</div></div></div>
-  <div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">Komplain selesai</div><div class="mu-big">{!! $d['selesai'] !!}</div><div class="kb-sub" style="font-size:12.5px">median tuntas {!! $d['median_tuntas_jam'] === null ? '—' : $d['median_tuntas_jam'] . ' jam' !!} · {!! $d['moderasi'] !!} testimoni menunggu ditinjau</div></div></div>
+  <div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">Komplain selesai</div><div class="mu-big">{!! $d['selesai'] !!}</div><div class="kb-sub" style="font-size:12.5px">median tuntas {!! $d['median_tuntas_jam'] === null ? '-' : $d['median_tuntas_jam'] . ' jam' !!} · {!! $d['moderasi'] !!} testimoni menunggu ditinjau</div></div></div>
 </div>
 
 <div class="row g-3 mb-3">
@@ -52,7 +52,7 @@
   <ul class="mu-list mt-2" style="font-size:13.5px">
     <li>Tanggapi keluhan dengan santun, empatik, dan tanpa menyalahkan pasien maupun petugas; jangan membuka informasi medis pasien di kanal publik.</li>
     <li>Testimoni hanya ditampilkan setelah ditinjau, tanpa mengubah isi, dan tidak berisi klaim kesembuhan/keunggulan berlebihan.</li>
-    <li>Ajakan memberi ulasan publik ditujukan kepada <b>semua</b> pasien secara sama — tidak memilih hanya pasien yang puas.</li>
+    <li>Ajakan memberi ulasan publik ditujukan kepada <b>semua</b> pasien secara sama, tidak memilih hanya pasien yang puas.</li>
     <li>Promosi layanan bersifat informatif, jujur, tidak membandingkan atau merendahkan fasilitas kesehatan lain.</li>
   </ul></div>
 @endsection

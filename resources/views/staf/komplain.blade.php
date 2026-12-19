@@ -2,7 +2,7 @@
 @use('App\Services\Komplain')
 
 @section('isi')
-<div class="staf-h"><div><h1>Komplain Pasien</h1><div class="kb-sub">Keluhan ditangani di dalam rumah sakit lebih dulu — cepat, tercatat, dan ada penanggung jawab — sebelum menjadi komplain terbuka di ruang publik.</div></div>
+<div class="staf-h"><div><h1>Komplain Pasien</h1><div class="kb-sub">Keluhan ditangani di dalam rumah sakit lebih dulu (cepat, tercatat, dan ada penanggung jawab) sebelum menjadi komplain terbuka di ruang publik.</div></div>
   <button class="kb-btn" type="button" data-bs-toggle="collapse" data-bs-target="#kpBaru"><i class="bi bi-plus-lg"></i> Catat komplain</button></div>
 @include('partials.flash')
 @if ($galat)<div class="kb-alert err mb-3"><i class="bi bi-x-octagon-fill"></i><div>{{ $galat }}</div></div>@endif
@@ -12,7 +12,7 @@
     <div class="col-md-3"><label>Sumber</label><select class="form-select" name="sumber">{!! $pilihan(array_diff_key(Komplain::SUMBER, ['TESTIMONI' => 1, 'CHAT' => 1]), 'LANGSUNG') !!}</select></div>
     <div class="col-md-3"><label>Nama pelapor</label><input class="form-control" name="nama" maxlength="80" placeholder="boleh dikosongkan"></div>
     <div class="col-md-3"><label>No. WA (opsional)</label><input class="form-control" name="kontak" inputmode="tel" maxlength="20"></div>
-    <div class="col-md-3"><label>Poli terkait</label><select class="form-select" name="poli"><option value="">—</option>@foreach ($poliList as $p)<option>{{ $p }}</option>@endforeach</select></div>
+    <div class="col-md-3"><label>Poli terkait</label><select class="form-select" name="poli"><option value="">-</option>@foreach ($poliList as $p)<option>{{ $p }}</option>@endforeach</select></div>
     <div class="col-md-8"><label>Isi keluhan</label><textarea class="form-control" name="isi" rows="2" maxlength="2000" required></textarea></div>
     <div class="col-md-2"><label>Kategori</label><select class="form-select" name="kategori"><option value="">Otomatis</option>{!! $pilihan(Komplain::KATEGORI, null) !!}</select></div>
     <div class="col-md-2"><label>Prioritas</label><select class="form-select" name="prioritas">{!! $pilihan(['TINGGI' => 'Tinggi', 'SEDANG' => 'Sedang', 'RENDAH' => 'Rendah'], 'SEDANG') !!}</select></div>

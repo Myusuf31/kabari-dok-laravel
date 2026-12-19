@@ -7,11 +7,11 @@
   if (!$('mutu')) return;
   var hari = 30, data = null;
   var ST = { baik: ['ok', 'bi-check-circle-fill', 'Sesuai target'], perhatian: ['telat', 'bi-exclamation-circle-fill', 'Perlu perhatian'], buruk: ['batal', 'bi-x-octagon-fill', 'Di bawah target'] };
-  function pct(v) { return v == null ? '—' : String(v).replace('.', ',') + '%'; }
-  function pil(st, teks) { if (!st) return '<span class="kb-sub">—</span>'; var s = ST[st]; return '<span class="pil ' + s[0] + '"><i class="bi ' + s[1] + '"></i>' + esc(teks || s[2]) + '</span>'; }
+  function pct(v) { return v == null ? '-' : String(v).replace('.', ',') + '%'; }
+  function pil(st, teks) { if (!st) return '<span class="kb-sub">-</span>'; var s = ST[st]; return '<span class="pil ' + s[0] + '"><i class="bi ' + s[1] + '"></i>' + esc(teks || s[2]) + '</span>'; }
   /** Bar horizontal satu warna + penanda target (magnitudo persen). */
   function bar(v, target, st) {
-    if (v == null) return '<span class="kb-sub">—</span>';
+    if (v == null) return '<span class="kb-sub">-</span>';
     return '<div class="mu-bar" title="' + esc(pct(v)) + ' (target ' + target + '%)"><div class="mu-track"><span class="mu-fill mu-' + (st || 'baik') + '" style="width:' + Math.max(2, v) + '%"></span><i class="mu-target" style="left:' + target + '%"></i></div><b>' + pct(v) + '</b></div>';
   }
   function kpi(judul, nilai, ket, st) {
@@ -26,7 +26,7 @@
     $('muKpi').innerHTML =
       kpi('Ketepatan waktu mulai praktik', pct(t.persen_tepat), t.tepat + ' dari ' + t.berjalan + ' sesi tepat waktu · target ' + T.tepat + '%', t.st_tepat) +
       kpi('Kepatuhan konfirmasi dokter', pct(t.persen_konfirmasi), t.dijawab_sendiri + ' dari ' + t.dikirimi + ' dijawab sendiri · ' + t.lupa + '× perlu ditelepon', t.st_konfirmasi) +
-      kpi('Rata-rata keterlambatan', t.rata_telat == null ? '—' : t.rata_telat + ' <small>mnt</small>', t.terlambat + ' sesi terlambat · median respons konfirmasi ' + (t.median_respons == null ? '—' : t.median_respons + ' mnt'), null) +
+      kpi('Rata-rata keterlambatan', t.rata_telat == null ? '-' : t.rata_telat + ' <small>mnt</small>', t.terlambat + ' sesi terlambat · median respons konfirmasi ' + (t.median_respons == null ? '-' : t.median_respons + ' mnt'), null) +
       kpi('Pembatalan praktik', t.batal + ' <small>sesi</small>', t.batal_mendadak + ' mendadak (&lt; 2 jam) · ±' + t.pasien_terdampak + ' kunjungan pasien terdampak', null);
     $('muAnalisa').innerHTML = '<div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-clipboard2-pulse text-primary" style="font-size:1.3rem"></i><b style="color:var(--heading-color);font-size:1.05rem">Analisa data</b><span class="tag">otomatis dari data</span></div>' +
       '<div class="mu-h">Temuan</div><ul class="mu-list">' + d.analisa.temuan.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
@@ -52,7 +52,7 @@
           '<td data-l="Terlambat">' + (x.terlambat ? x.terlambat + '× <span class="kb-sub">±' + x.rata_telat + ' mnt</span>' : '<span class="kb-sub">0</span>') + '</td>' +
           '<td data-l="Konfirmasi">' + bar(x.persen_konfirmasi, T.konfirmasi, x.st_konfirmasi) + '</td>' +
           '<td data-l="Lupa">' + (x.lupa ? '<b style="color:var(--kb-batal)">' + x.lupa + '×</b>' : '<span class="kb-sub">0</span>') + '</td>' +
-          '<td data-l="Respons">' + (x.median_respons == null ? '—' : x.median_respons + ' mnt') + '</td>' +
+          '<td data-l="Respons">' + (x.median_respons == null ? '-' : x.median_respons + ' mnt') + '</td>' +
           '<td data-l="Batal">' + (x.batal ? x.batal + (x.batal_mendadak ? ' <span class="kb-sub">(' + x.batal_mendadak + ' mendadak)</span>' : '') : '<span class="kb-sub">0</span>') + '</td>' +
           '<td data-l="Status">' + (x.perlu_perhatian ? pil('buruk', 'Perlu perhatian') : pil('baik', 'Baik')) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="kb-kosong kb-sub p-3">Tidak ada dokter yang perlu perhatian pada periode ini.</div>';
@@ -60,7 +60,7 @@
       d.poli.map(function (p, i) {
         return '<tr><td data-l="Peringkat"><b>' + (i + 1) + '</b></td><td data-l="Poli"><span class="mu-kode">' + esc(p.kode) + '</span> <b>' + esc(p.nama) + '</b></td><td data-l="Dokter">' + p.dokter + '</td><td data-l="Sesi">' + p.berjalan + '</td>' +
           '<td data-l="Tepat waktu">' + bar(p.persen_tepat, T.tepat, p.st_tepat) + '</td><td data-l="Konfirmasi">' + bar(p.persen_konfirmasi, T.konfirmasi, p.st_konfirmasi) + '</td>' +
-          '<td data-l="Rata telat">' + (p.rata_telat == null ? '—' : p.rata_telat + ' mnt') + '</td><td data-l="Batal">' + p.batal + '</td></tr>';
+          '<td data-l="Rata telat">' + (p.rata_telat == null ? '-' : p.rata_telat + ' mnt') + '</td><td data-l="Batal">' + p.batal + '</td></tr>';
       }).join('') + '</tbody></table>' : '<div class="kb-sub p-3">Belum ada data.</div>';
   }
   function muat() {

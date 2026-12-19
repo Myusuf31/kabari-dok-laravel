@@ -14,6 +14,6 @@
 <div class="kd-polis mb-3" id="kdPoli"></div>
 <div id="kdList"><div class="kb-card kb-kosong"><i class="bi bi-hourglass"></i>Memuat…</div></div>
 @push('skrip')
-<script src="{{ url('assets/js/konfirmasi.js') }}?v=2"></script>
+<script src="{{ url('assets/js/konfirmasi.js') }}?v=3"></script>
 @endpush
 @endsection
