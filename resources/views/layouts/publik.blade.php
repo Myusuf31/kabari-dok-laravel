@@ -23,7 +23,7 @@
   <link href="{{ url('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ url('assets/css/main.css') }}" rel="stylesheet">
   <link href="{{ url('assets/css/kabari.css') }}?v=5" rel="stylesheet">
-  <link href="{{ url('assets/css/kabari2.css') }}?v=21" rel="stylesheet">
+  <link href="{{ url('assets/css/kabari2.css') }}?v=22" rel="stylesheet">
 </head>
 <body class="kb-page {{ $bodyKelas ?? '' }}" data-base="{{ request()->getBaseUrl() }}">
 
@@ -87,9 +87,9 @@
   @endforeach
 </nav>
 
-<button type="button" class="kb-chat-btn" id="kbChatBtn" aria-label="Chat dengan admisi"><i class="bi bi-chat-dots-fill"></i><span>Tanya Kami</span><b class="dot d-none" id="kbChatDot"></b></button>
+<button type="button" class="kb-chat-btn" id="kbChatBtn" aria-label="Tanya Kami, chat dengan admisi">@include('partials.maskot')<span class="teks">Tanya Kami</span><b class="dot d-none" id="kbChatDot"></b></button>
 <section class="kb-chat d-none" id="kbChat" role="dialog" aria-label="Chat dengan admisi" data-jam="{{ Pengaturan::kontak('JAM') }}">
-  <header><div><b>Chat dengan Admisi</b><small><i class="bi bi-circle-fill"></i> {{ config('kabari.hospital') }}</small></div>
+  <header>@include('partials.maskot')<div class="me-auto"><b>Chat dengan Admisi</b><small><i class="bi bi-circle-fill"></i> {{ config('kabari.hospital') }}</small></div>
     <button type="button" id="kbChatX" aria-label="Tutup chat"><i class="bi bi-x-lg"></i></button></header>
   <div id="kbChatBody"></div>
 </section>

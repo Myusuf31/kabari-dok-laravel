@@ -29,12 +29,28 @@
 .kb-cta-chat .kb-btn { background: #fff; color: var(--accent-color); border-color: #fff; }
 
 /* ---------- live chat (widget pasien) ---------- */
-.kb-chat-btn { position: fixed; right: 18px; bottom: 18px; z-index: 1050; display: inline-flex; align-items: center; gap: 9px; background: var(--accent-color); color: #fff; border: 0;
-  border-radius: 99px; padding: 14px 20px; font: 700 15px var(--nav-font); box-shadow: 0 10px 28px rgba(23,92,221,.4); cursor: pointer; }
-.kb-chat-btn i { font-size: 1.25rem; }
-.kb-chat-btn .dot { position: absolute; top: 2px; right: 4px; width: 14px; height: 14px; border-radius: 50%; background: #e5382b; border: 2px solid #fff; }
+.kb-chat-btn { position: fixed; right: 18px; bottom: 16px; z-index: 1050; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.kb-chat-btn .kb-maskot { width: 112px; filter: drop-shadow(0 8px 16px rgba(17,35,68,.28)); transition: transform .2s; }
+.kb-chat-btn .teks { position: relative; margin-top: -14px; padding: 8px 16px; border: 2px solid #fff; border-radius: 99px; background: var(--accent-color); color: #fff; font: 700 14px/1.2 var(--nav-font); box-shadow: 0 6px 16px rgba(17,35,68,.22); }
+.kb-chat-btn:hover .kb-maskot { transform: translateY(-4px); }
+.kb-chat-btn:focus-visible { outline: 3px solid #f2b23b; outline-offset: 4px; border-radius: 24px; }
+.kb-chat > header .kb-maskot { width: 50px; margin-right: 10px; flex-shrink: 0; }
+/* maskot: melambai & berkedip sebentar lalu diam, diulang tiap 8 detik */
+.kb-maskot { position: relative; display: block; aspect-ratio: 400 / 385; }
+.kb-maskot img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kb-maskot .tangan { transform-origin: 70.2% 65.4%; animation: kbLambai 8s 1s ease-in-out infinite; }
+.kb-maskot .kedip { opacity: 0; animation: kbKedip 4s infinite; }
+.kb-maskot i { position: absolute; left: 73.9%; top: 33.8%; width: 3.4%; aspect-ratio: 1; border-radius: 50%; background: #0a55c4; animation: kbKetik 8s 1s ease-in-out infinite; }
+.kb-maskot i:nth-of-type(2) { left: 78.5%; animation-delay: 1.15s; } .kb-maskot i:nth-of-type(3) { left: 83.1%; animation-delay: 1.3s; }
+.kb-chat-btn:hover .tangan { animation-duration: 2.4s; animation-delay: 0s; animation-name: kbLambaiTerus; }
+@keyframes kbLambai { 0%, 24%, 100% { transform: rotate(0); } 4%, 12%, 20% { transform: rotate(-14deg); } 8%, 16% { transform: rotate(8deg); } }
+@keyframes kbLambaiTerus { 0%, 100% { transform: rotate(0); } 12%, 37%, 62%, 87% { transform: rotate(-14deg); } 25%, 50%, 75% { transform: rotate(8deg); } }
+@keyframes kbKedip { 0%, 93%, 98%, 100% { opacity: 0; } 94.5%, 96.5% { opacity: 1; } }
+@keyframes kbKetik { 0%, 8%, 16%, 24%, 100% { transform: none; } 4%, 12%, 20% { transform: translateY(-130%); } }
+@media (prefers-reduced-motion: reduce) { .kb-maskot *, .kb-chat-btn .kb-maskot { animation: none !important; transition: none; } }
+.kb-chat-btn .dot { position: absolute; top: 4px; left: 6px; width: 14px; height: 14px; border-radius: 50%; background: #e5382b; border: 2px solid #fff; }
 .kb-chat-btn.d-none { display: none !important; }
-.kb-chat { position: fixed; right: 18px; bottom: 18px; z-index: 1060; width: 370px; height: min(560px, calc(100vh - 36px)); background: #fff; border-radius: 20px; box-shadow: 0 24px 64px rgba(17,35,68,.3);
+.kb-chat { padding: 0; position: fixed; right: 18px; bottom: 18px; z-index: 1060; width: 370px; height: min(560px, calc(100vh - 36px)); background: #fff; border-radius: 20px; box-shadow: 0 24px 64px rgba(17,35,68,.3);
   display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--kb-line); }
 .kb-chat.d-none { display: none !important; }
 .kb-chat > header { background: linear-gradient(135deg, #123f99, var(--accent-color)); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
@@ -62,7 +78,7 @@
 .kb-chat-send input { flex: 1; border: 1.5px solid var(--kb-line); border-radius: 99px; padding: 11px 16px; font-size: 15px; outline: 0; min-width: 0; }
 .kb-chat-send input:focus { border-color: var(--accent-color); }
 .kb-chat-send button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--accent-color); color: #fff; font-size: 1.1rem; cursor: pointer; flex-shrink: 0; }
-@media (max-width: 991px) { .kb-chat-btn { bottom: 84px; right: 14px; width: 56px; height: 56px; justify-content: center; padding: 0; } .kb-chat-btn span { display: none; } }
+@media (max-width: 991px) { .kb-chat-btn { bottom: 80px; right: 10px; } .kb-chat-btn .kb-maskot { width: 70px; } .kb-chat-btn .teks { margin-top: -10px; padding: 6px 11px; font-size: 13px; } }
 @media (max-width: 575px) { .kb-chat { right: 8px; left: 8px; bottom: 8px; width: auto; height: calc(100vh - 16px); height: calc(100dvh - 16px); border-radius: 18px; } }
 body.tv .kb-chat-btn, body.tv .kb-chat { display: none !important; }
 

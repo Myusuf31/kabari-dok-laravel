@@ -1,0 +1,2 @@
+{{-- Maskot chat: tangan, kelopak mata, dan titik balon adalah lapisan terpisah yang digerakkan CSS (kabari2.css .kb-maskot) --}}
+<span class="kb-maskot" aria-hidden="true"><img src="{{ url('assets/img/maskot.webp') }}" width="400" height="385" alt=""><img class="tangan" src="{{ url('assets/img/maskot-tangan.webp') }}" width="400" height="385" alt=""><img class="kedip" src="{{ url('assets/img/maskot-kedip.webp') }}" width="400" height="385" alt=""><i></i><i></i><i></i></span>
