@@ -20,12 +20,15 @@
 </div>
 
 <div class="row g-3 mb-3">
-  <div class="col-lg-6"><div class="kb-card h-100"><h3 class="mb-3">Ketepatan waktu per minggu</h3>
-    @forelse ($m['tren'] as $w)
-      <div class="mu-tren"><span>{{ $w['label'] }}</span>@if ($w['persen_tepat'] === null)<span class="kb-sub">Tidak ada praktik berjalan</span>@else<div class="mu-bar" title="{{ $w['tepat'] }} dari {{ $w['berjalan'] }} praktik tepat waktu"><div class="mu-track"><span class="mu-fill mu-{{ $w['st'] }}" style="width:{{ max(2, $w['persen_tepat']) }}%"></span><i class="mu-target" style="left:{{ $m['target']['tepat'] }}%"></i></div><b>{{ $w['tepat'] }}/{{ $w['berjalan'] }}</b></div>@endif</div>
-    @empty<div class="kb-sub">Belum ada data.</div>@endforelse
-    <div class="kb-sub mt-2">Angka = praktik tepat waktu / praktik berjalan. Garis tipis = target {{ $m['target']['tepat'] }}%.</div></div></div>
-  <div class="col-lg-6"><div class="kb-card h-100"><h3 class="mb-3">Pelayanan pasien</h3>
+  @php
+      $hasil = ['jenis' => 'donat', 'total' => $t['sesi'], 'satuan' => 'praktik', 'bagian' => [['nama' => 'Tepat waktu', 'n' => $t['tepat'], 'warna' => 'hijau'], ['nama' => 'Terlambat', 'n' => $t['terlambat'], 'warna' => 'kuning'], ['nama' => 'Batal', 'n' => $t['batal'], 'warna' => 'pink']]];
+      $garis = ['jenis' => 'garis', 'satuan' => '%', 'maks' => 100, 'target' => $m['target']['tepat'],
+          'label' => array_map(fn ($w) => ['pendek' => substr($w['label'], 3), 'penuh' => 'Minggu ' . substr($w['label'], 3) . ', ' . $w['tepat'] . ' dari ' . $w['berjalan'] . ' praktik'], $m['tren']),
+          'seri' => [['nama' => 'Tepat waktu', 'warna' => 'biru', 'nilai' => array_column($m['tren'], 'persen_tepat')]]];
+  @endphp
+  <div class="col-md-6 col-lg-4"><div class="kb-card gr-kartu h-100"><h3>Hasil praktik</h3><div data-grafik="{{ json_encode($hasil) }}"></div></div></div>
+  <div class="col-md-6 col-lg-4"><div class="kb-card gr-kartu h-100"><h3>Ketepatan waktu per minggu</h3>@if ($m['tren'])<div data-grafik="{{ json_encode($garis) }}"></div>@else<p class="gr-kosong">Belum ada praktik pada periode ini.</p>@endif</div></div>
+  <div class="col-lg-4"><div class="kb-card gr-kartu h-100"><h3>Pelayanan pasien</h3>
     <dl class="jd-dl">
       <dt>Pasien selesai dilayani</dt><dd>{{ $l['selesai'] }}</dd>
       <dt>Pasien tidak hadir</dt><dd>{{ $l['absen'] }}</dd>

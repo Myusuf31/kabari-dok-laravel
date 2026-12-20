@@ -32,16 +32,11 @@
       '<div class="mu-h">Temuan</div><ul class="mu-list">' + d.analisa.temuan.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
       '<div class="mu-h">Rekomendasi tindak lanjut</div><ol class="mu-list rek">' + d.analisa.rekomendasi.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
     var tren = d.tren;
-    function trenBlok(judul, key, target) {
-      return '<div class="mu-h">' + judul + '</div>' + (tren.length ? tren.map(function (w) {
-        var v = w[key], st = v == null ? null : (v >= target ? 'baik' : (v >= target - 15 ? 'perhatian' : 'buruk'));
-        var isi = w.sesi < 5 ? '<span class="kb-sub" style="font-size:12px">data belum cukup (' + w.sesi + ' sesi)</span>' : bar(v, target, st);
-        return '<div class="mu-tren"><span>' + esc(w.label) + (w.berjalan_minggu ? '<small> (berjalan)</small>' : '') + '</span>' + isi + '</div>';
-      }).join('') : '<div class="kb-sub">Belum ada data.</div>');
-    }
-    $('muTren').innerHTML = '<div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-graph-up text-primary" style="font-size:1.3rem"></i><b style="color:var(--heading-color);font-size:1.05rem">Tren per minggu</b></div>' +
-      trenBlok('Ketepatan waktu', 'persen_tepat', T.tepat) + '<div class="mt-3"></div>' + trenBlok('Kepatuhan konfirmasi', 'persen_konfirmasi', T.konfirmasi) +
-      '<div class="kb-sub mt-2" style="font-size:12px">Garis tipis = target ' + T.tepat + '%. Arahkan kursor ke batang untuk nilai.</div>';
+    var cukup = function (w, k) { return w.sesi < 5 ? null : w[k]; };   // minggu dengan < 5 sesi tidak digambar
+    $('muHasil').innerHTML = '<h3>Hasil sesi praktik</h3>' + window.KBGrafik.donat({ total: t.sesi, satuan: 'sesi', bagian: [{ nama: 'Tepat waktu', n: t.tepat, warna: 'hijau' }, { nama: 'Terlambat', n: t.terlambat, warna: 'kuning' }, { nama: 'Batal', n: t.batal, warna: 'pink' }] });
+    $('muTren').innerHTML = '<h3>Tren per minggu</h3>' + (tren.length ? window.KBGrafik.garis({ satuan: '%', maks: 100, target: T.tepat,
+      label: tren.map(function (w) { return { pendek: w.label.replace(/^Mg /, ''), penuh: 'Minggu ' + w.label.replace(/^Mg /, '') + (w.berjalan_minggu ? ' (masih berjalan)' : '') }; }),
+      seri: [{ nama: 'Tepat waktu', warna: 'biru', nilai: tren.map(function (w) { return cukup(w, 'persen_tepat'); }) }, { nama: 'Konfirmasi dijawab', warna: 'pink', nilai: tren.map(function (w) { return cukup(w, 'persen_konfirmasi'); }) }] }) : '<p class="gr-kosong">Belum ada sesi praktik pada periode ini.</p>');
     var hanya = $('muPerhatian').checked;
     var dok = d.dokter.filter(function (x) { return !hanya || x.perlu_perhatian; });
     $('muDokter').innerHTML = dok.length ? '<table class="kb-tbl mu-tbl"><thead><tr><th>Dokter</th><th>Sesi</th><th>Tepat waktu</th><th>Terlambat</th><th>Konfirmasi</th><th>Lupa</th><th>Respons</th><th>Batal</th><th>Status</th></tr></thead><tbody>' +

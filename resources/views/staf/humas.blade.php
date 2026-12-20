@@ -37,7 +37,11 @@
     <div class="hm-bars mt-2">@for ($s = 5; $s >= 1; $s--)<div class="hm-bar" style="grid-template-columns:60px 1fr 34px" title="{!! $s !!} bintang: {!! $d['distribusi'][$s] !!}"><span>{!! $s !!} ★</span><span class="tr"><i style="width:{!! round($d['distribusi'][$s] / $maxDist * 100) !!}%;{!! $s <= 2 ? 'background:var(--kb-batal)' : ($s === 3 ? 'background:#e0a020' : '') !!}"></i></span><b>{!! $d['distribusi'][$s] !!}</b></div>@endfor</div>
     <div class="kb-sub mt-2" style="font-size:12px">Penilaian ≤ 3★ otomatis menjadi tiket komplain.</div></div></div>
   <div class="col-lg-4"><div class="kb-card h-100"><b style="color:var(--heading-color)">Komplain masuk per minggu</b>
-    <div class="hm-kol mt-2">@foreach ($d['tren'] as $t)<div title="{{ $t['label'] }}: {!! $t['komplain'] !!} komplain{!! $t['rata'] !== null ? ', rata-rata ' . $t['rata'] . '★' : '' !!}"><b>{!! $t['komplain'] !!}</b><i style="height:{!! max(2, round($t['komplain'] / $maxTren * 90)) !!}px"></i><span>{{ preg_replace('/^.*,\s*/', '', $t['label']) }}</span></div>@endforeach</div></div></div>
+    @php
+        $mg = fn ($x) => preg_replace('/^.*,\s*/', '', $x['label']);
+        $garis = ['jenis' => 'garis', 'label' => array_map(fn ($x) => ['pendek' => $mg($x), 'penuh' => 'Minggu ' . $mg($x)], $d['tren']), 'seri' => [['nama' => 'Komplain', 'warna' => 'biru', 'nilai' => array_map('intval', array_column($d['tren'], 'komplain'))]]];
+    @endphp
+    <div class="mt-2" data-grafik="{{ json_encode($garis) }}"></div></div></div>
   <div class="col-lg-4"><div class="kb-card h-100"><b style="color:var(--heading-color)">Sumber keluhan</b>
     <div class="hm-bars mt-2">@php
     $maxS = max(1, ...array_column($d['sumber'] ?: [['n' => 1]], 'n'));

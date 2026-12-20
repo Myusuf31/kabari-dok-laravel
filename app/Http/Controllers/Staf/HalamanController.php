@@ -112,7 +112,6 @@ class HalamanController extends Controller
             'maxKat' => $maks(array_column($d['kategori'], 'n')),
             'maxPoli' => $maks(array_column($d['poli'], 'n')),
             'maxDist' => $maks(array_values($d['distribusi'])),
-            'maxTren' => $maks(array_column($d['tren'], 'komplain')),
             'tanggap' => $menit === null ? '—' : ($menit < 60 ? $menit.' mnt' : round($menit / 60, 1).' jam'),
         ]);
     }

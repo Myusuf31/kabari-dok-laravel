@@ -42,12 +42,10 @@ class Akses
 
     // ---------- kerangka halaman staf ----------
     public static function menu(User $u): array {
-        $chat = ['chat', 'staf/chat', 'Chat', 'bi-chat-dots'];
         $ubah = ['perubahan', 'staf/perubahan', 'Perubahan', 'bi-arrow-repeat'];
         $metrik = ['metrik', 'staf/metrik', 'Metrik', 'bi-bar-chart'];
         $testi = ['testimoni', 'staf/testimoni', 'Testimoni', 'bi-star'];
         $konf = ['konfirmasi', 'staf/konfirmasi', 'Konfirmasi Dokter', 'bi-telephone-outbound'];
-        $jadwal = ['jadwal', null, 'Jadwal', 'bi-calendar-week', [['cuti', 'staf/cuti', 'Cuti Dokter'], ['perubahan', 'staf/perubahan', 'Perubahan']]];
         $pesan = ['pesan', 'staf/pesan', 'Pesan Unit', 'bi-chat-square-text'];
         $komplain = ['komplain', 'staf/komplain', 'Komplain', 'bi-exclamation-diamond'];
         $humas = ['humas', 'staf/humas', 'Dashboard Humas', 'bi-megaphone'];
@@ -55,18 +53,20 @@ class Akses
         $umpan = ['umpan', null, 'Umpan Balik', 'bi-chat-heart', [['humas', 'staf/humas', 'Dashboard Humas'], ['komplain', 'staf/komplain', 'Komplain'], ['testimoni', 'staf/testimoni', 'Testimoni']]];
         $umpanAdmisi = ['umpan', null, 'Umpan Balik', 'bi-chat-heart', [['komplain', 'staf/komplain', 'Komplain'], ['testimoni', 'staf/testimoni', 'Testimoni']]];
         $m = [
-            'ADMIN' => [['admisi', 'staf/admisi', 'Ringkasan', 'bi-grid'], $konf, ['walkin', 'staf/walkin', 'Walk-in', 'bi-person-plus'], ['perawat', 'staf/perawat', 'Papan Poli', 'bi-list-ol'], ['dokter', 'staf/dokter', 'Dokter', 'bi-person-badge'], $ubah, $chat, $pesan, $umpan, $metrik],
-            'ADMISI' => [['admisi', 'staf/admisi', 'Ringkasan', 'bi-grid'], $konf, ['walkin', 'staf/walkin', 'Walk-in', 'bi-person-plus'], ['perawat', 'staf/perawat', 'Papan Poli', 'bi-list-ol'], $jadwal, $chat, $pesan, $umpanAdmisi, $metrik],
             'PERAWAT_POLI' => [['perawat', 'staf/perawat', 'Papan Poli', 'bi-list-ol'], ['walkin', 'staf/walkin', 'Walk-in', 'bi-person-plus'], $pesan],
             'DOKTER' => [['dokter', 'staf/dokter', 'Dashboard Dokter', 'bi-person-badge'], ['jadwal_saya', 'staf/jadwal_saya', 'Jadwal Saya', 'bi-calendar-week'], ['metrik_saya', 'staf/metrik_saya', 'Metrik Saya', 'bi-bar-chart'], $pesan, ['wajah', 'staf/wajah', 'Login Wajah', 'bi-person-bounding-box']],
             'HUMAS' => [$humas, $komplain, $testi, $pesan, $metrik, $ubah],
         ];
         $menu = $m[$u['role']] ?? [];
+        // bilah menu ada di atas: tujuan sejenis digabung supaya muat satu baris di layar 1366px
+        if (in_array($u['role'], ['ADMIN', 'ADMISI'], true)) {
+            $layanan = ['layanan', null, 'Layanan', 'bi-clipboard2-pulse', [['walkin', 'staf/walkin', 'Walk-in'], ['perawat', 'staf/perawat', 'Papan Poli'], ['cuti', 'staf/cuti', 'Cuti Dokter'], ['perubahan', 'staf/perubahan', 'Perubahan Jadwal']]];
+            $kirimPesan = ['kirim_pesan', null, 'Pesan', 'bi-chat-dots', [['chat', 'staf/chat', 'Chat Pasien'], ['pesan', 'staf/pesan', 'Pesan Unit']]];
+            $menu = [['admisi', 'staf/admisi', 'Ringkasan', 'bi-grid'], $konf, $layanan, $kirimPesan, $u['role'] === 'ADMIN' ? $umpan : $umpanAdmisi, $metrik];
+        }
         if ($u['role'] === 'ADMIN') {
-            // pengaturan sistem dirangkum dalam kelompok "Staf IT"; pekerjaan harian tetap di atas
-            $menu = array_values(array_filter($menu, fn($m) => $m[0] !== 'dokter'));
             $menu[] = ['kelola', null, 'Staf IT', 'bi-gear', [
-                ['kelola_dokter', 'staf/kelola_dokter', 'Dokter & Jadwal'], ['cuti', 'staf/cuti', 'Cuti Dokter'], ['kelola_akun', 'staf/kelola_akun', 'Akun Staf'], ['kelola_kontak', 'staf/kelola_kontak', 'Kontak RS & Gambar'], ['kelola_simrs', 'staf/kelola_simrs', 'Integrasi SIMRS'], ['kelola_satusehat', 'staf/kelola_satusehat', 'Integrasi SATUSEHAT'], ['kelola_wa', 'staf/kelola_wa', 'Saluran WhatsApp'],
+                ['kelola_dokter', 'staf/kelola_dokter', 'Dokter & Jadwal'], ['kelola_akun', 'staf/kelola_akun', 'Akun Staf'], ['kelola_kontak', 'staf/kelola_kontak', 'Kontak RS & Gambar'], ['kelola_simrs', 'staf/kelola_simrs', 'Integrasi SIMRS'], ['kelola_satusehat', 'staf/kelola_satusehat', 'Integrasi SATUSEHAT'], ['kelola_wa', 'staf/kelola_wa', 'Saluran WhatsApp'],
                 ['dokter', 'staf/dokter', 'Dashboard Dokter']]];
         }
         if (config('kabari.demo_mode') && in_array($u['role'], ['ADMIN', 'ADMISI'], true)) $menu[] = ['demo', 'demo/kontrol', 'Demo', 'bi-sliders'];

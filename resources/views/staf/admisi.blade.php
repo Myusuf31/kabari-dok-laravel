@@ -14,11 +14,13 @@
 </div>
 <div class="st-alat">
   <div class="kb-chips" id="admTgl" role="group" aria-label="Pilih tanggal"></div>
-  <label class="st-saring" for="admPoli">Klinik <select id="admPoli"><option value="">Semua klinik</option></select></label>
-</div>
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div id="admSum"></div>
   <span class="kb-live" id="admLive">Memuat jadwal…</span>
 </div>
+<div class="gr-baris">
+  <section class="kb-card gr-kartu"><h2>Pasien per klinik</h2><div id="grPasien"><p class="gr-kosong">Memuat data pasien…</p></div></section>
+  <section class="kb-card gr-kartu"><h2>Kesiapan dokter</h2><div id="grDokter"><p class="gr-kosong">Memuat status dokter…</p></div></section>
+  <section class="kb-card gr-kartu"><h2>Pasien per hari</h2><div id="grTren"><p class="gr-kosong">Memuat grafik…</p></div></section>
+</div>
+<div class="st-saring-b"><label class="st-saring" for="admPoli">Klinik <select id="admPoli"><option value="">Semua klinik</option></select></label></div>
 <div id="admBoard" data-tanggal="{{ $tgl }}"><div class="kb-card kb-kosong mt-3">Memuat jadwal praktik…</div></div>
 @endsection

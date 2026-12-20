@@ -17,8 +17,9 @@
   <div id="muContoh"></div>
   <div class="row g-3 mb-3" id="muKpi"></div>
   <div class="row g-3 mb-3">
-    <div class="col-lg-7"><div class="kb-card h-100" id="muAnalisa"></div></div>
-    <div class="col-lg-5"><div class="kb-card h-100" id="muTren"></div></div>
+    <div class="col-lg-4"><div class="kb-card gr-kartu h-100" id="muHasil"></div></div>
+    <div class="col-lg-8"><div class="kb-card gr-kartu h-100" id="muTren"></div></div>
+    <div class="col-12"><div class="kb-card" id="muAnalisa"></div></div>
   </div>
   <div class="kb-card mb-3" style="padding:12px 8px 8px">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-2 mb-1">
@@ -51,7 +52,7 @@
 <div id="mtAudit"></div>
 @push('skrip')
 @if (in_array($u['role'], ['ADMIN', 'HUMAS'], true))
-<script src="{{ url('assets/js/mutu.js') }}?v=3"></script>
+<script src="{{ url('assets/js/mutu.js') }}?v=4"></script>
 @endif
 @endpush
 @endsection

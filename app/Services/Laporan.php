@@ -45,6 +45,20 @@ class Laporan
     }
 
     /** Indikator keberhasilan (target: <60 dtk, respons mandiri >=80%, kontak manual turun >=70%, WA+consent 100%). */
+    /** Jumlah pasien terdaftar per tanggal praktik (tidak termasuk batal/dijadwal ulang), dipisah Umum dan BPJS. */
+    public static function pasienPerHari(string $hariIni, int $mundur = 4, int $maju = 2): array {
+        $dari = Waktu::tambahHari($hariIni, -$mundur); $sampai = Waktu::tambahHari($hariIni, $maju);
+        $n = [];
+        foreach (Kueri::semua("SELECT s.tanggal, SUM(k.jenis_bayar = 'BPJS') AS bpjs, COUNT(*) AS semua FROM kunjungan k JOIN sesi s ON s.id = k.sesi_id
+            WHERE s.tanggal BETWEEN ? AND ? AND k.status NOT IN ('BATAL','DIJADWAL_ULANG') GROUP BY s.tanggal", [$dari, $sampai]) as $r) $n[$r['tanggal']] = $r;
+        $hari = [];
+        for ($i = -$mundur; $i <= $maju; $i++) {
+            $t = Waktu::tambahHari($hariIni, $i); $bpjs = (int) ($n[$t]['bpjs'] ?? 0); $semua = (int) ($n[$t]['semua'] ?? 0);
+            $hari[] = ['tanggal' => $t, 'hari' => Waktu::HARI[Waktu::hariKe($t)], 'label' => Waktu::pendek($t), 'hari_ini' => $i === 0, 'umum' => $semua - $bpjs, 'bpjs' => $bpjs];
+        }
+        return ['hari' => $hari];
+    }
+
     public static function metrik(): array {
         $events = self::daftarEvent(0);
         $tot = ['terdampak' => 0, 'membalas' => 0, 'manual' => 0];

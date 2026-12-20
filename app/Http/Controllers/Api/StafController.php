@@ -37,6 +37,7 @@ class StafController extends Controller
     /** aksi => [metode kelas ini, metode HTTP, peran yang boleh (null = semua staf)] */
     private const AKSI = [
         'sesi' => ['sesi', 'GET', null],
+        'grafik' => ['grafik', 'GET', self::ADMISI],
         'detail' => ['detail', 'GET', null],
         'aksi' => ['aksi', 'POST', null],
         'alerts' => ['pemberitahuan', 'GET', null],
@@ -110,6 +111,12 @@ class StafController extends Controller
 
         return ['tanggal' => $tgl, 'label' => Waktu::indo($tgl), 'hari' => $hari, 'jam' => $this->jamDetik(),
             'sesi' => Antrean::cariSesi("s.tanggal = ? AND $sql", array_merge([$tgl], $p))];
+    }
+
+    /** Pasien per hari untuk grafik Ringkasan: 4 hari lalu sampai lusa. */
+    private function grafik(): array
+    {
+        return Laporan::pasienPerHari($this->hariIni());
     }
 
     private function detail(User $u, array $in): array
