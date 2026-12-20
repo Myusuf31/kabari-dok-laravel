@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\GalatKabari;
 use App\Models\User;
 use App\Support\Kueri;
+use App\Support\Periode;
 use App\Support\Teks;
 use App\Support\Waktu;
 
@@ -125,38 +126,32 @@ class Komplain
         return round($m / 1440) . ' hari';
     }
 
-    /** Data dasbor Humas (periode N hari). */
-    public static function dataHumas(int $hari = 30): array {
-        $hari = in_array($hari, [7, 30, 90], true) ? $hari : 30;
-        $dari = Waktu::sekarang() - $hari * 86400000;
+    /** Data dasbor Humas untuk satu bulan atau satu tahun. */
+    public static function dataHumas(Periode $p): array {
+        $batas = $p->ms();
         $t = Kueri::satu('SELECT COUNT(*) AS n, AVG(skor) AS rata, COALESCE(SUM(skor >= 4), 0) AS puas, COALESCE(SUM(skor <= 2), 0) AS kecewa,
-                  COALESCE(SUM(status = \'MENUNGGU\'), 0) AS moderasi FROM testimoni WHERE dibuat >= ?', [$dari]);
-        $dist = array_fill(1, 5, 0); foreach (Kueri::semua('SELECT skor, COUNT(*) AS n FROM testimoni WHERE dibuat >= ? GROUP BY skor', [$dari]) as $r) $dist[(int) $r['skor']] = (int) $r['n'];
+                  COALESCE(SUM(status = \'MENUNGGU\'), 0) AS moderasi FROM testimoni WHERE dibuat >= ? AND dibuat < ?', $batas);
+        $dist = array_fill(1, 5, 0); foreach (Kueri::semua('SELECT skor, COUNT(*) AS n FROM testimoni WHERE dibuat >= ? AND dibuat < ? GROUP BY skor', $batas) as $r) $dist[(int) $r['skor']] = (int) $r['n'];
         $kp = Kueri::satu("SELECT COUNT(*) AS n, COALESCE(SUM(status <> 'SELESAI'), 0) AS terbuka, COALESCE(SUM(status = 'BARU' AND batas < ?), 0) AS lewat,
                    COALESCE(SUM(status = 'SELESAI'), 0) AS selesai, COALESCE(SUM(ditangani IS NOT NULL AND ditangani <= batas), 0) AS tepat, COALESCE(SUM(ditangani IS NOT NULL), 0) AS ditangani
-                   FROM komplain WHERE dibuat >= ?", [Waktu::sekarang(), $dari]);
-        $resp = array_map(fn($r) => (int) round(((int) $r['ditangani'] - (int) $r['dibuat']) / 60000), Kueri::semua('SELECT dibuat, ditangani FROM komplain WHERE dibuat >= ? AND ditangani IS NOT NULL', [$dari]));
+                   FROM komplain WHERE dibuat >= ? AND dibuat < ?", [Waktu::sekarang(), ...$batas]);
+        $resp = array_map(fn($r) => (int) round(((int) $r['ditangani'] - (int) $r['dibuat']) / 60000), Kueri::semua('SELECT dibuat, ditangani FROM komplain WHERE dibuat >= ? AND dibuat < ? AND ditangani IS NOT NULL', $batas));
         sort($resp);
-        $tuntas = array_map(fn($r) => (int) round(((int) $r['selesai'] - (int) $r['dibuat']) / 3600000), Kueri::semua('SELECT dibuat, selesai FROM komplain WHERE dibuat >= ? AND selesai IS NOT NULL', [$dari]));
+        $tuntas = array_map(fn($r) => (int) round(((int) $r['selesai'] - (int) $r['dibuat']) / 3600000), Kueri::semua('SELECT dibuat, selesai FROM komplain WHERE dibuat >= ? AND dibuat < ? AND selesai IS NOT NULL', $batas));
         sort($tuntas);
-        $kat = []; foreach (Kueri::semua('SELECT kategori, COUNT(*) AS n FROM komplain WHERE dibuat >= ? GROUP BY kategori ORDER BY n DESC', [$dari]) as $r) $kat[] = ['kategori' => self::KATEGORI[$r['kategori']] ?? $r['kategori'], 'n' => (int) $r['n']];
-        $poli = array_map(fn($r) => ['poli' => $r['poli'], 'n' => (int) $r['n']], Kueri::semua("SELECT COALESCE(NULLIF(poli, ''), 'Tidak spesifik') AS poli, COUNT(*) AS n FROM komplain WHERE dibuat >= ? GROUP BY 1 ORDER BY n DESC LIMIT 6", [$dari]));
-        $sumber = array_map(fn($r) => ['sumber' => self::SUMBER[$r['sumber']] ?? $r['sumber'], 'n' => (int) $r['n']], Kueri::semua('SELECT sumber, COUNT(*) AS n FROM komplain WHERE dibuat >= ? GROUP BY sumber ORDER BY n DESC', [$dari]));
-        $tren = [];
-        for ($w = (int) ceil($hari / 7) - 1; $w >= 0; $w--) {
-            $a = Waktu::sekarang() - ($w + 1) * 7 * 86400000; $b = Waktu::sekarang() - $w * 7 * 86400000;
-            $r = Kueri::satu('SELECT COUNT(*) AS n, AVG(skor) AS rata FROM testimoni WHERE dibuat >= ? AND dibuat < ?', [$a, $b]);
-            $tren[] = ['label' => Waktu::pendek(Waktu::tanggal($a)), 'n' => (int) $r['n'], 'rata' => $r['rata'] !== null ? round((float) $r['rata'], 2) : null,
-                'komplain' => (int) Kueri::nilai('SELECT COUNT(*) FROM komplain WHERE dibuat >= ? AND dibuat < ?', [$a, $b])];
-        }
+        $kat = []; foreach (Kueri::semua('SELECT kategori, COUNT(*) AS n FROM komplain WHERE dibuat >= ? AND dibuat < ? GROUP BY kategori ORDER BY n DESC', $batas) as $r) $kat[] = ['kategori' => self::KATEGORI[$r['kategori']] ?? $r['kategori'], 'n' => (int) $r['n']];
+        $poli = array_map(fn($r) => ['poli' => $r['poli'], 'n' => (int) $r['n']], Kueri::semua("SELECT COALESCE(NULLIF(poli, ''), 'Tidak spesifik') AS poli, COUNT(*) AS n FROM komplain WHERE dibuat >= ? AND dibuat < ? GROUP BY 1 ORDER BY n DESC LIMIT 6", $batas));
+        $sumber = array_map(fn($r) => ['sumber' => self::SUMBER[$r['sumber']] ?? $r['sumber'], 'n' => (int) $r['n']], Kueri::semua('SELECT sumber, COUNT(*) AS n FROM komplain WHERE dibuat >= ? AND dibuat < ? GROUP BY sumber ORDER BY n DESC', $batas));
+        $tren = $p->pangkas(array_map(fn($x) => ['pendek' => $x['pendek'], 'penuh' => $x['penuh'] . ($x['berjalan'] ? ' (masih berjalan)' : ''), 'komplain' => (int) Kueri::nilai('SELECT COUNT(*) FROM komplain WHERE dibuat >= ? AND dibuat < ?',
+            [Waktu::keMs($x['dari'], '00:00'), Waktu::keMs(Waktu::tambahHari($x['sampai'], 1), '00:00')])], $p->titik()), 'komplain');
         $terbuka = Kueri::semua("SELECT id, kode, nama, poli, kategori, isi, prioritas, status, batas, dibuat, contoh FROM komplain WHERE status <> 'SELESAI'
                         ORDER BY (status = 'BARU' AND batas < ?) DESC, FIELD(prioritas,'TINGGI','SEDANG','RENDAH'), batas LIMIT 8", [Waktu::sekarang()]);
         foreach ($terbuka as &$k) { [$k['sla'], $k['sla_kelas']] = self::labelSla($k); $k['kategori_label'] = self::KATEGORI[$k['kategori']] ?? $k['kategori']; $k['isi'] = mb_substr($k['isi'], 0, 110); }
         unset($k);
-        $chat = (int) Kueri::nilai('SELECT COUNT(*) FROM chat_thread WHERE dibuat >= ?', [$dari]);
+        $chat = (int) Kueri::nilai('SELECT COUNT(*) FROM chat_thread WHERE dibuat >= ? AND dibuat < ?', $batas);
         $pct = fn($a, $b) => $b ? round($a / $b * 100, 1) : null;
         return [
-            'hari' => $hari, 'ulasan' => (int) $t['n'], 'rata' => $t['rata'] !== null ? round((float) $t['rata'], 2) : null, 'persen_puas' => $pct((int) $t['puas'], (int) $t['n']),
+            'ulasan' => (int) $t['n'], 'rata' => $t['rata'] !== null ? round((float) $t['rata'], 2) : null, 'persen_puas' => $pct((int) $t['puas'], (int) $t['n']),
             'kecewa' => (int) $t['kecewa'], 'moderasi' => (int) $t['moderasi'], 'distribusi' => $dist,
             'komplain' => (int) $kp['n'], 'terbuka' => (int) $kp['terbuka'], 'lewat_batas' => (int) $kp['lewat'], 'selesai' => (int) $kp['selesai'],
             'persen_tepat_waktu' => $pct((int) $kp['tepat'], (int) $kp['ditangani']), 'median_tanggap_menit' => $resp ? $resp[intdiv(count($resp), 2)] : null,
@@ -164,6 +159,35 @@ class Komplain
             'kategori' => $kat, 'poli' => $poli, 'sumber' => $sumber, 'tren' => $tren, 'daftar_terbuka' => $terbuka, 'chat' => $chat,
             'ada_contoh' => (int) Kueri::nilai('SELECT COUNT(*) FROM komplain WHERE contoh = 1') > 0,
         ];
+    }
+
+    /** Cari tiket komplain dan testimoni dari semua waktu (nomor tiket, nama, poli, kategori, isi). */
+    public static function cari(string $q): array {
+        $q = mb_substr(trim($q), 0, 80);
+        if (mb_strlen($q) < 2) return ['komplain' => [], 'testimoni' => []];
+        [$w, $p] = self::syaratCari($q);
+        $kom = Kueri::semua("SELECT id, kode, nama, poli, kategori, isi, status, batas, dibuat, contoh FROM komplain WHERE $w ORDER BY dibuat DESC LIMIT 30", $p);
+        $l = self::pola($q);
+        $tes = Kueri::semua('SELECT id, nama, poli, skor, komentar, dibuat, contoh FROM testimoni WHERE nama LIKE ? OR poli LIKE ? OR komentar LIKE ? ORDER BY dibuat DESC LIMIT 30', [$l, $l, $l]);
+        $tgl = fn($r) => Waktu::pendek(Waktu::tanggal((int) $r['dibuat'])) . ' ' . substr(Waktu::tanggal((int) $r['dibuat']), 0, 4);
+        return [
+            'komplain' => array_map(function ($k) use ($tgl) {
+                [$sla, $kelas] = self::labelSla($k);
+                return ['id' => (int) $k['id'], 'kode' => $k['kode'], 'nama' => $k['nama'], 'poli' => $k['poli'], 'kategori' => self::KATEGORI[$k['kategori']] ?? $k['kategori'], 'isi' => mb_substr($k['isi'], 0, 140), 'sla' => $sla, 'kelas' => $kelas, 'tanggal' => $tgl($k), 'contoh' => (bool) $k['contoh']];
+            }, $kom),
+            'testimoni' => array_map(fn($t) => ['nama' => $t['nama'], 'poli' => $t['poli'], 'skor' => (int) $t['skor'], 'isi' => mb_substr((string) $t['komentar'], 0, 140), 'tanggal' => $tgl($t), 'contoh' => (bool) $t['contoh']], $tes),
+        ];
+    }
+
+    public static function pola(string $q): string { return '%' . addcslashes($q, '%_\\') . '%'; }
+
+    /** Syarat pencarian tiket, dipakai dasbor Humas dan halaman Komplain: [potongan WHERE, parameter]. */
+    public static function syaratCari(string $q): array {
+        $l = self::pola($q);
+        $w = 'kode LIKE ? OR nama LIKE ? OR poli LIKE ? OR isi LIKE ?'; $p = [$l, $l, $l, $l];
+        $kat = array_keys(array_filter(self::KATEGORI, fn($nama) => mb_stripos($nama, $q) !== false));
+        if ($kat) { $w .= ' OR kategori IN (' . implode(',', array_fill(0, count($kat), '?')) . ')'; array_push($p, ...$kat); }
+        return ["($w)", $p];
     }
 
     /** DEMO: beberapa tiket CONTOH (label "contoh") agar dasbor Humas bisa diperagakan. */

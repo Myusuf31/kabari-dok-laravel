@@ -8,6 +8,7 @@ use App\Services\Antrean;
 use App\Services\Komplain;
 use App\Services\SimrsCsv;
 use App\Support\Kueri;
+use App\Support\Periode;
 use App\Support\Waktu;
 use Illuminate\Http\Request;
 
@@ -82,12 +83,12 @@ class HalamanController extends Controller
 
     public function metrik(Request $req)
     {
-        return view('staf.metrik', ['u' => $req->user()]);
+        return view('staf.metrik', ['u' => $req->user(), 'periode' => Periode::baca($req->query())]);
     }
 
-    public function testimoni()
+    public function testimoni(Request $req)
     {
-        return view('staf.testimoni');
+        return view('staf.testimoni', ['periode' => Periode::baca($req->query(), true), 'q' => mb_substr((string) $req->query('q', ''), 0, 80), 'status' => (string) $req->query('status', '')]);
     }
 
     public function pesan(Request $req)
@@ -102,17 +103,15 @@ class HalamanController extends Controller
     /** Dashboard Humas: kepuasan pasien, komplain, topik keluhan, dan tindak lanjut. */
     public function humas(Request $req)
     {
-        $d = Komplain::dataHumas((int) $req->query('hari', 30));
-        $maks = fn (array $n) => max(1, 1, ...$n);
+        $p = Periode::baca($req->query());
+        $d = Komplain::dataHumas($p);
         $menit = $d['median_tanggap_menit'];
 
         return view('staf.humas', [
             'd' => $d,
-            'fmt' => fn ($v, $suf = '') => $v === null ? '—' : str_replace('.', ',', (string) $v).$suf,
-            'maxKat' => $maks(array_column($d['kategori'], 'n')),
-            'maxPoli' => $maks(array_column($d['poli'], 'n')),
-            'maxDist' => $maks(array_values($d['distribusi'])),
-            'tanggap' => $menit === null ? '—' : ($menit < 60 ? $menit.' mnt' : round($menit / 60, 1).' jam'),
+            'periode' => $p,
+            'fmt' => fn ($v, $suf = '') => $v === null ? '-' : str_replace('.', ',', (string) $v).$suf,
+            'tanggap' => $menit === null ? '-' : ($menit < 60 ? $menit.' mnt' : round($menit / 60, 1).' jam'),
         ]);
     }
 

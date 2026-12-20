@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Audit;
 use App\Services\Komplain;
 use App\Support\Kueri;
+use App\Support\Periode;
 use App\Support\Waktu;
 use Illuminate\Http\Request;
 
@@ -50,8 +51,15 @@ class KomplainController extends Controller
         }
         $f = in_array($req->query('f'), ['terbuka', 'selesai', 'semua'], true) ? $req->query('f') : 'terbuka';
         $w = ['terbuka' => "status <> 'SELESAI'", 'selesai' => "status = 'SELESAI'", 'semua' => '1=1'][$f];
-        $list = Kueri::semua("SELECT * FROM komplain WHERE $w ORDER BY (status = 'BARU' AND batas < ?) DESC, (status = 'SELESAI'), FIELD(prioritas,'TINGGI','SEDANG','RENDAH'), dibuat DESC LIMIT 200", [Waktu::sekarang()]);
+        $periode = Periode::baca($req->query(), true);
+        $prm = $periode->ms();
+        $w .= ' AND dibuat >= ? AND dibuat < ?';
+        $q = mb_substr(trim((string) $req->query('q', '')), 0, 80);
+        if ($q !== '') { [$wq, $pq] = Komplain::syaratCari($q); $w .= " AND $wq"; array_push($prm, ...$pq); }
+        $kat = array_key_exists((string) $req->query('kategori', ''), Komplain::KATEGORI) ? (string) $req->query('kategori') : '';
+        if ($kat !== '') { $w .= ' AND kategori = ?'; $prm[] = $kat; }
+        $list = Kueri::semua("SELECT * FROM komplain WHERE $w ORDER BY (status = 'BARU' AND batas < ?) DESC, (status = 'SELESAI'), FIELD(prioritas,'TINGGI','SEDANG','RENDAH'), dibuat DESC LIMIT 200", [...$prm, Waktu::sekarang()]);
         $n = Kueri::satu("SELECT COALESCE(SUM(status = 'BARU'), 0) AS baru, COALESCE(SUM(status = 'DITANGANI'), 0) AS tangani, COALESCE(SUM(status = 'BARU' AND batas < ?), 0) AS lewat FROM komplain", [Waktu::sekarang()]);
-        return view('staf.komplain', compact('f', 'list', 'n', 'tglJam', 'galat', 'pilihan', 'poliList'));
+        return view('staf.komplain', compact('f', 'periode', 'q', 'kat', 'list', 'n', 'tglJam', 'galat', 'pilihan', 'poliList'));
     }
 }

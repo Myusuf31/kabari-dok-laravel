@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\Kueri;
+use App\Support\Periode;
 use App\Support\Waktu;
 
 /**
@@ -11,9 +12,9 @@ use App\Support\Waktu;
  */
 class MetrikDokter
 {
-    public static function data(int $dokterId, int $hari): array
+    public static function data(int $dokterId, Periode $p): array
     {
-        $m = IndikatorMutu::dokter($dokterId, $hari);
+        $m = IndikatorMutu::dokter($dokterId, $p);
         $k = Kueri::satu("SELECT COALESCE(SUM(k.status = 'SELESAI'), 0) AS selesai, COALESCE(SUM(k.status = 'TIDAK_HADIR'), 0) AS absen,
                 AVG(CASE WHEN k.status = 'SELESAI' AND k.selesai - k.mulai BETWEEN 60000 AND 5400000 THEN (k.selesai - k.mulai) / 60000 END) AS lama
             FROM kunjungan k JOIN sesi s ON s.id = k.sesi_id WHERE s.dokter_id = ? AND s.tanggal BETWEEN ? AND ?", [$dokterId, $m['dari'], $m['sampai']]);

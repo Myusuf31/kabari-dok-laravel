@@ -19,6 +19,8 @@ class MenuDokterController extends Controller
 
     public function metrik(Request $req)
     {
-        return view('staf.metrik-saya', ['m' => MetrikDokter::data((int) $req->user()->dokter_id, (int) $req->query('hari', 30))]);
+        $p = \App\Support\Periode::baca($req->query());
+
+        return view('staf.metrik-saya', ['m' => MetrikDokter::data((int) $req->user()->dokter_id, $p), 'periode' => $p]);
     }
 }

@@ -24,7 +24,7 @@
   <link href="{{ url('assets/css/main.css') }}" rel="stylesheet">
   <link href="{{ url('assets/css/kabari.css') }}?v=5" rel="stylesheet">
   <link href="{{ url('assets/css/kabari2.css') }}?v=21" rel="stylesheet">
-  <link href="{{ url('assets/css/staf.css') }}?v=2" rel="stylesheet">
+  <link href="{{ url('assets/css/staf.css') }}?v=3" rel="stylesheet">
 </head>
 <body class="kb-page staf" data-base="{{ request()->getBaseUrl() }}" data-role="{{ $u['role'] }}">
 <a class="st-lewati" href="#isi">Langsung ke isi halaman</a>
@@ -75,7 +75,7 @@
 <script src="{{ url('assets/js/main.js?v=3') }}"></script>
 <script src="{{ url('assets/js/kabari.js') }}?v=2"></script>
 <script src="{{ url('assets/js/grafik.js') }}?v=1"></script>
-<script src="{{ url('assets/js/staf.js') }}?v=9"></script>
+<script src="{{ url('assets/js/staf.js') }}?v=10"></script>
 @stack('skrip')
 </body>
 </html>

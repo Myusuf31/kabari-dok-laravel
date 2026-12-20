@@ -43,6 +43,52 @@
   function urutJam(a, b) { return a.jam_mulai < b.jam_mulai ? -1 : a.jam_mulai > b.jam_mulai ? 1 : 0; }
   function aktif(s) { return s.status !== 'BATAL' && s.status !== 'SELESAI'; }
 
+  /** Jalankan setelah pengguna berhenti mengetik. */
+  function tunda(fn, ms) { var t; return function () { clearTimeout(t); t = setTimeout(fn, ms); }; }
+  /** Navigasi halaman tabel: "11-20 dari 35" + tombol. Pemanggil menangani klik [data-hal][data-untuk]. */
+  function pager(untuk, total, per, hal, benda) {
+    var akhir = Math.ceil(total / per);
+    function t(h, ikon, nama) { return '<button type="button" data-untuk="' + untuk + '" data-hal="' + h + '" aria-label="' + nama + '"' + (h < 1 || h > akhir ? ' disabled' : '') + '><i class="bi ' + ikon + '" aria-hidden="true"></i></button>'; }
+    return '<div class="st-pager"><span>' + ((hal - 1) * per + 1) + '-' + Math.min(total, hal * per) + ' dari ' + total + ' ' + benda + '</span>' + (akhir > 1 ? '<span>' + t(hal - 1, 'bi-chevron-left', 'Halaman sebelumnya') + t(hal + 1, 'bi-chevron-right', 'Halaman berikutnya') + '</span>' : '') + '</div>';
+  }
+  window.KBStaf = { esc: esc, api: api, isi: isi, tunda: tunda, pager: pager };
+  // pilihan bulan, tahun, kategori, dan status langsung dimuat tanpa tombol
+  document.querySelectorAll('[data-periode]').forEach(function (s) {
+    s.addEventListener('change', function () {
+      // memilih bulan saat tahun masih "Semua tahun": pakai tahun terbaru supaya bulannya berlaku
+      var th = s.form.elements.tahun;
+      if (s.name === 'bulan' && s.value !== '0' && th.value === '') th.selectedIndex = 1;
+      if (s.name === 'tahun' && s.value === '') s.form.elements.bulan.value = '0';
+      s.form.submit();
+    });
+  });
+
+  /* ---------- dashboard humas: cari tiket & testimoni ---------- */
+  var hmQ = $('hmQ');
+  if (hmQ) {
+    var hmNo = 0, hmKotak = $('hmHasil');
+    var hmCari = function () {
+      var q = hmQ.value.trim(), no = ++hmNo;
+      if (q.length < 2) { hmKotak.classList.add('d-none'); return; }
+      api('humas_cari', 'q=' + encodeURIComponent(q)).then(function (d) {
+        if (no !== hmNo) return;
+        function tiket(href, atas, isiTeks, x) {
+          return '<a class="hm-tiket" href="' + BASE + href + '"><span class="atas">' + atas + '</span><span class="teks">' + esc(isiTeks) + '</span><span class="kb-sub">' + esc(x.nama) + (x.poli ? ' · ' + esc(x.poli) : '') + ' · ' + esc(x.tanggal) + '</span></a>';
+        }
+        function tag(x) { return x.contoh ? ' <span class="tag">contoh</span>' : ''; }
+        function kolom(nama, l, kosong) { return '<div><h2>' + nama + ' <span>' + l.length + '</span></h2>' + (l.join('') || '<p class="kb-sub">' + kosong + '</p>') + '</div>'; }
+        var k = d.komplain.map(function (x) { return tiket('/staf/komplain?id=' + x.id, '<b>' + esc(x.kode) + '</b> ' + esc(x.kategori) + tag(x) + '<span class="pil ' + x.kelas + '">' + esc(x.sla) + '</span>', x.isi, x); });
+        var t = d.testimoni.map(function (x) { return tiket('/staf/testimoni?q=' + encodeURIComponent(q), '<b>' + x.skor + ' bintang</b>' + tag(x), x.isi || 'Tanpa komentar', x); });
+        hmKotak.innerHTML = k.length + t.length ? '<div class="hm-dua">' + kolom('Komplain', k, 'Tidak ada tiket yang cocok.') + kolom('Testimoni', t, 'Tidak ada testimoni yang cocok.') + '</div>'
+          : '<p class="kb-sub m-0">Tidak ada yang cocok dengan "' + esc(q) + '". Coba kata lain, misalnya nama poli.</p>';
+        hmKotak.classList.remove('d-none');
+      }).catch(function (e) { if (no !== hmNo) return; hmKotak.innerHTML = '<p class="kb-sub m-0">Pencarian gagal. ' + esc(e.message) + '</p>'; hmKotak.classList.remove('d-none'); });
+    };
+    hmQ.addEventListener('input', tunda(hmCari, 300));
+    hmQ.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hmQ.value = ''; hmCari(); } });
+    if (hmQ.value) hmCari();
+  }
+
   /* ---------- menu atas: satu kelompok terbuka sekaligus; di HP menjadi laci dengan tirai ---------- */
   var menu = $('stMenu'), buka = $('stBuka'), tirai = null;
   var lipat = document.querySelectorAll('.st-atas details');
@@ -328,27 +374,46 @@
   /* ---------- metrik & audit ---------- */
   var mtk = $('mtKartu');
   if (mtk) {
+    var mtQ = $('mtPeriode').getAttribute('data-q'), hlmEv = 1, hlmAu = 1, dEv = [];
     function kartuM(judul, nilai, target, ok, ket) {
       return '<div class="col-6 col-lg-3"><div class="kb-card h-100"><div class="kb-sub" style="font-size:13px">' + judul + '</div><div style="font:800 2rem/1.1 var(--heading-font);color:' + (nilai == null ? '#566176' : ok ? 'var(--kb-ok)' : 'var(--kb-telat)') + '">' + (nilai == null ? '-' : nilai + '%') + '</div><div class="kb-sub mt-1" style="font-size:12.5px">Target ' + target + '</div>' + (ket ? '<div class="kb-sub" style="font-size:12.5px">' + ket + '</div>' : '') + '</div></div>';
     }
     function mtMuat() {
-      api('metrik').then(function (m) {
+      api('metrik', mtQ).then(function (m) {
         $('mtLive').className = 'kb-live'; $('mtLive').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID') + ' · ' + m.jumlah_perubahan + ' perubahan, ' + m.pasien_terdampak + ' pasien terdampak · komposisi pasien: ' + m.pasien_bpjs + ' BPJS (' + (m.persen_bpjs == null ? 0 : m.persen_bpjs) + '%), ' + m.pasien_umum + ' Umum';
-        mtk.innerHTML = kartuM('Notifikasi terkirim &lt; 60 detik', m.persen_notif_bawah_60_detik, '100%', m.persen_notif_bawah_60_detik >= 100) +
+        isi(mtk, kartuM('Notifikasi terkirim &lt; 60 detik', m.persen_notif_bawah_60_detik, '100%', m.persen_notif_bawah_60_detik >= 100) +
           kartuM('Pasien merespons mandiri', m.persen_respons_mandiri, '≥ 80%', m.persen_respons_mandiri >= 80) +
           kartuM('Penurunan kontak manual', m.penurunan_kontak_manual, '≥ 70%', m.penurunan_kontak_manual >= 70, m.rata_kontak_manual == null ? '' : 'Rata-rata ' + m.rata_kontak_manual + ' telepon / perubahan') +
-          kartuM('Pendaftar dengan WA &amp; persetujuan', m.persen_pendaftar_wa_consent, '100%', m.persen_pendaftar_wa_consent >= 100);
-        $('mtEvents').innerHTML = m.events.length ? '<div class="kb-card" style="padding:8px"><table class="kb-tbl"><thead><tr><th>Waktu</th><th>Perubahan</th><th>Dokter</th><th>Terdampak</th><th>Membalas</th><th>Ditelepon</th><th>Terkirim</th></tr></thead><tbody>' + m.events.map(function (e) {
-          var j = JENIS[e.jenis] || [e.jenis, 'selesai'];
-          return '<tr><td data-l="Waktu">' + esc(e.jam) + ' ' + esc(e.hari) + '</td><td data-l="Perubahan"><span class="pil ' + j[1] + '">' + esc(j[0]) + '</span></td><td data-l="Dokter">' + esc(e.dokter) + '</td><td data-l="Terdampak">' + e.terdampak + '</td><td data-l="Membalas">' + e.membalas + '</td><td data-l="Ditelepon">' + (e.perlu_ditelepon + e.ditelepon) + '</td><td data-l="Terkirim">' + (e.detik_terakhir == null ? '-' : e.detik_terakhir + ' dtk') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<div class="kb-card kb-kosong"><i class="bi bi-bar-chart"></i>Belum ada perubahan jadwal untuk dihitung.</div>';
+          kartuM('Pendaftar dengan WA &amp; persetujuan', m.persen_pendaftar_wa_consent, '100%', m.persen_pendaftar_wa_consent >= 100));
+        dEv = m.events; renderEv();
       }).catch(function (e) { gagal('mtLive', e); });
-      api('audit').then(function (a) {
-        $('mtAudit').innerHTML = '<div class="kb-card" style="padding:8px"><table class="kb-tbl"><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Objek</th></tr></thead><tbody>' + a.items.map(function (x) {
-          return '<tr><td data-l="Waktu">' + esc(x.jam) + ' · ' + esc(x.tanggal) + '</td><td data-l="Pelaku">' + esc(x.aktor) + '</td><td data-l="Aksi"><b>' + esc(x.aksi) + '</b></td><td data-l="Objek">' + esc(x.entitas || '') + (x.entitas_id ? ' #' + x.entitas_id : '') + '</td></tr>';
-        }).join('') + '</tbody></table></div>';
-      }).catch(function () { });
+      auMuat();
     }
+    function renderEv() {
+      var per = 5; hlmEv = Math.max(1, Math.min(hlmEv, Math.ceil(dEv.length / per)));
+      isi($('mtEvents'), dEv.length ? '<table class="kb-tbl"><thead><tr><th>Waktu</th><th>Perubahan</th><th>Dokter</th><th>Terdampak</th><th>Membalas</th><th>Ditelepon</th><th>Terkirim</th></tr></thead><tbody>' + dEv.slice((hlmEv - 1) * per, hlmEv * per).map(function (e) {
+        var j = JENIS[e.jenis] || [e.jenis, 'selesai'];
+        return '<tr><td data-l="Waktu">' + esc(e.hari_label) + ', ' + esc(e.jam) + '</td><td data-l="Perubahan"><span class="pil ' + j[1] + '">' + esc(j[0]) + '</span></td><td data-l="Dokter">' + esc(e.dokter) + '</td><td data-l="Terdampak">' + e.terdampak + '</td><td data-l="Membalas">' + e.membalas + '</td><td data-l="Ditelepon">' + (e.perlu_ditelepon + e.ditelepon) + '</td><td data-l="Terkirim">' + (e.detik_terakhir == null ? '-' : e.detik_terakhir + ' dtk') + '</td></tr>';
+      }).join('') + '</tbody></table>' + pager('ev', dEv.length, per, hlmEv, 'perubahan') : '<p class="gr-kosong">Belum ada perubahan jadwal pada periode ini.</p>');
+    }
+    var noAu = 0;
+    function auMuat() {
+      var no = ++noAu, q = $('auQ').value.trim();
+      api('audit', mtQ + '&q=' + encodeURIComponent(q) + '&halaman=' + hlmAu).then(function (a) {
+        if (no !== noAu) return;   // jawaban lama, pencarian sudah berganti
+        hlmAu = a.halaman;
+        isi($('mtAudit'), a.items.length ? '<table class="kb-tbl"><thead><tr><th>Waktu</th><th>Pelaku</th><th>Aksi</th><th>Objek</th></tr></thead><tbody>' + a.items.map(function (x) {
+          var aksi = String(x.aksi || '').replace(/_/g, ' ').toLowerCase();
+          return '<tr><td data-l="Waktu">' + esc(x.tanggal) + ', ' + esc(x.jam) + '</td><td data-l="Pelaku">' + esc(x.aktor) + '</td><td data-l="Aksi"><b>' + esc(aksi.charAt(0).toUpperCase() + aksi.slice(1)) + '</b></td><td data-l="Objek">' + (esc(x.entitas || '') + (x.entitas_id ? ' #' + x.entitas_id : '') || '-') + '</td></tr>';
+        }).join('') + '</tbody></table>' + pager('au', a.total, a.per, a.halaman, 'catatan') : '<p class="gr-kosong">' + (q ? 'Tidak ada catatan yang cocok dengan "' + esc(q) + '" pada periode ini.' : 'Belum ada catatan pada periode ini.') + '</p>');
+      }).catch(function (e) { if (no === noAu) isi($('mtAudit'), '<p class="gr-kosong">Jejak audit gagal dimuat, dicoba lagi otomatis. ' + esc(e.message) + '</p>'); });
+    }
+    $('auQ').addEventListener('input', tunda(function () { hlmAu = 1; auMuat(); }, 300));
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hal]'); if (!b) return;
+      var h = Number(b.getAttribute('data-hal')), u = b.getAttribute('data-untuk');
+      if (u === 'ev') { hlmEv = h; renderEv(); } else if (u === 'au') { hlmAu = h; auMuat(); }
+    });
     mtMuat(); setInterval(function () { if (!document.hidden) mtMuat(); }, 8000);
   }
 
@@ -357,13 +422,13 @@
   if (ts) {
     var LBL = { MENUNGGU: ['Menunggu ditinjau', 'telat'], TAMPIL: ['Tampil di beranda', 'ok'], DISEMBUNYIKAN: ['Disembunyikan', 'selesai'] };
     function tsMuat() {
-      api('testimoni_daftar').then(function (d) {
+      api('testimoni_daftar', ts.getAttribute('data-q')).then(function (d) {
         ts.innerHTML = d.items.length ? '<div class="row g-3">' + d.items.map(function (t) {
           var l = LBL[t.status] || [t.status, 'selesai'];
           return '<div class="col-md-6"><div class="kb-card kb-testi"><div class="d-flex justify-content-between gap-2 flex-wrap"><span class="kb-stars">' + '<i class="bi bi-star-fill"></i>'.repeat(t.skor) + '<i class="bi bi-star"></i>'.repeat(5 - t.skor) + '</span><span class="pil ' + l[1] + '">' + esc(l[0]) + (t.contoh == 1 ? ' · contoh' : '') + '</span></div>' +
             '<p>“' + esc(t.komentar) + '”</p><div class="kb-sub">' + esc(t.nama) + (t.poli ? ' · Poli ' + esc(t.poli) : '') + ' · ' + esc(t.tanggal) + '</div>' +
             '<div class="d-flex gap-2">' + (t.status !== 'TAMPIL' ? '<button class="kb-btn sm" data-ts="' + t.id + '" data-st="TAMPIL"><i class="bi bi-eye"></i> Tampilkan</button>' : '') + (t.status !== 'DISEMBUNYIKAN' ? '<button class="kb-btn sm ghost" data-ts="' + t.id + '" data-st="DISEMBUNYIKAN"><i class="bi bi-eye-slash"></i> Sembunyikan</button>' : '') + '</div></div></div>';
-        }).join('') + '</div>' : '<div class="kb-card kb-kosong"><i class="bi bi-star"></i>Belum ada testimoni.</div>';
+        }).join('') + '</div>' : '<div class="kb-card kb-kosong"><i class="bi bi-star"></i>' + (/[?&](q|status|tahun)=[^&]/.test(location.search) ? 'Tidak ada testimoni yang cocok. Ubah kata kunci atau filter.' : 'Belum ada testimoni.') + '</div>';
       }).catch(function (e) { ts.innerHTML = '<div class="kb-alert err">' + esc(e.message) + '</div>'; });
     }
     document.addEventListener('click', function (e) {

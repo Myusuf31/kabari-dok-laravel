@@ -21,6 +21,7 @@ use App\Services\SimrsApi;
 use App\Services\WhatsApp;
 use App\Services\WaGateway;
 use App\Support\Kueri;
+use App\Support\Periode;
 use App\Support\Waktu;
 use Illuminate\Http\Request;
 use Throwable;
@@ -52,6 +53,7 @@ class StafController extends Controller
         'pesan_belum' => ['pesanBelum', 'GET', null],
         'pesan_kirim' => ['pesanKirim', 'POST', null],
         'humas' => ['humas', 'GET', ['HUMAS', 'ADMIN']],
+        'humas_cari' => ['humasCari', 'GET', ['HUMAS', 'ADMIN']],
         'metrik' => ['metrik', 'GET', self::LAPORAN],
         'mutu' => ['mutu', 'GET', ['ADMIN', 'HUMAS']],       // manajemen, bukan petugas loket
         'audit' => ['audit', 'GET', self::LAPORAN],
@@ -314,22 +316,27 @@ class StafController extends Controller
 
     private function humas(User $u, array $in): array
     {
-        return Komplain::dataHumas((int) ($in['hari'] ?? 30));
+        return Komplain::dataHumas(Periode::baca($in));
     }
 
-    private function metrik(): array
+    private function humasCari(User $u, array $in): array
     {
-        return Laporan::metrik();
+        return Komplain::cari((string) ($in['q'] ?? ''));
+    }
+
+    private function metrik(User $u, array $in): array
+    {
+        return Laporan::metrik(Periode::baca($in));
     }
 
     private function mutu(User $u, array $in): array
     {
-        return IndikatorMutu::data((int) ($in['hari'] ?? 30));
+        return IndikatorMutu::data(Periode::baca($in));
     }
 
-    private function audit(): array
+    private function audit(User $u, array $in): array
     {
-        return ['items' => Laporan::audit(60)];
+        return Laporan::audit(Periode::baca($in), (string) ($in['q'] ?? ''), (int) ($in['halaman'] ?? 1));
     }
 
     // ---------- live chat ----------
@@ -364,9 +371,20 @@ class StafController extends Controller
 
     // ---------- moderasi testimoni ----------
 
-    private function testimoniDaftar(): array
+    private function testimoniDaftar(User $u, array $in): array
     {
-        $rows = Kueri::semua("SELECT id, nama, poli, skor, komentar, status, contoh, dibuat FROM testimoni ORDER BY (status = 'MENUNGGU') DESC, dibuat DESC LIMIT 200");
+        $w = 'dibuat >= ? AND dibuat < ?';
+        $p = Periode::baca($in, true)->ms();
+        $q = mb_substr(trim((string) ($in['q'] ?? '')), 0, 80);
+        if ($q !== '') {
+            $w .= ' AND (nama LIKE ? OR poli LIKE ? OR komentar LIKE ?)';
+            array_push($p, ...array_fill(0, 3, Komplain::pola($q)));
+        }
+        if (in_array($in['status'] ?? '', ['MENUNGGU', 'TAMPIL', 'DISEMBUNYIKAN'], true)) {
+            $w .= ' AND status = ?';
+            $p[] = $in['status'];
+        }
+        $rows = Kueri::semua("SELECT id, nama, poli, skor, komentar, status, contoh, dibuat FROM testimoni WHERE $w ORDER BY (status = 'MENUNGGU') DESC, dibuat DESC LIMIT 200", $p);
         foreach ($rows as &$t) {
             $t['tanggal'] = Waktu::pendek(Waktu::tanggal((int) $t['dibuat']));
             $t['jam'] = Waktu::jam((int) $t['dibuat']);

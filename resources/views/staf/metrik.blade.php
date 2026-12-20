@@ -4,42 +4,40 @@
 
 @section('isi')
 <div class="staf-h">
-  <div><h1>Metrik &amp; Indikator Keberhasilan</h1><div class="kb-sub">Dihitung dari semua perubahan jadwal yang tercatat di sistem.</div></div>
-  <span class="kb-live" id="mtLive">Memuat…</span>
+  <div><h1>Metrik</h1><div class="kb-sub">Kedisiplinan praktik dan kabar perubahan jadwal, {{ $periode->label }}.</div></div>
+  <form method="get" class="st-periode">@include('partials.periode')</form>
 </div>
+<div id="mtPeriode" data-q="{{ $periode->query() }}"></div>
 @if (in_array($u['role'], ['ADMIN', 'HUMAS'], true))
-<section class="mutu mb-4" id="mutu">
-  <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
-    <div><h2 class="kb-sec-title mb-0" style="font-size:1.25rem">Indikator Mutu Dokter &amp; Poli</h2>
-      <div class="kb-sub" style="font-size:13px">Ketepatan waktu mulai praktik, kepatuhan konfirmasi, dan pembatalan · <span id="muPeriode">-</span></div></div>
-    <div class="kb-chips" id="muHari"><button class="kb-chip" data-mu-hari="7">7 hari</button><button class="kb-chip on" data-mu-hari="30">30 hari</button><button class="kb-chip" data-mu-hari="60">60 hari</button></div>
-  </div>
+<section id="mutu">
   <div id="muContoh"></div>
-  <div class="row g-3 mb-3" id="muKpi"></div>
+  <div class="row g-3 mb-3" id="muKpi"><div class="col-12"><div class="kb-card kb-kosong">Memuat metrik…</div></div></div>
   <div class="row g-3 mb-3">
     <div class="col-lg-4"><div class="kb-card gr-kartu h-100" id="muHasil"></div></div>
     <div class="col-lg-8"><div class="kb-card gr-kartu h-100" id="muTren"></div></div>
-    <div class="col-12"><div class="kb-card" id="muAnalisa"></div></div>
   </div>
-  <div class="kb-card mb-3" style="padding:12px 8px 8px">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-2 mb-1">
-      <b style="color:var(--heading-color)">Per dokter <span class="kb-sub" style="font-weight:400;font-size:13px">· diurutkan dari yang paling perlu perhatian</span></b>
-      <label class="kb-sub" style="font-size:13px;cursor:pointer"><input type="checkbox" id="muPerhatian"> Hanya yang perlu perhatian</label>
+  <div class="kb-card gr-kartu mb-3">
+    <div class="hm-kepala"><h2>Kinerja per <span id="muJudul">dokter</span></h2>
+      <div class="st-seg" role="group" aria-label="Tampilkan menurut"><button type="button" data-mu-mode="dokter" aria-pressed="true">Dokter</button><button type="button" data-mu-mode="poli" aria-pressed="false">Poli</button></div></div>
+    <div class="st-alatbar">
+      <div class="st-cari"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="muQ" maxlength="80" autocomplete="off" placeholder="Cari nama dokter atau poli" aria-label="Cari nama dokter atau poli"></div>
+      <label class="st-pilih" id="muPoliL"><span>Poli</span><select id="muPoli"><option value="">Semua poli</option></select></label>
+      <label class="st-pilih"><span>Kondisi</span><select id="muKondisi"><option value="">Semua</option><option value="perhatian">Perlu perhatian</option><option value="baik">Baik</option></select></label>
+      <label class="st-pilih"><span>Urutkan</span><select id="muUrut"><option value="rendah">Perlu perhatian dulu</option><option value="tinggi">Paling tepat waktu</option><option value="telat">Paling sering terlambat</option><option value="nama">Nama A-Z</option></select></label>
     </div>
-    <div class="kb-tbl-wrap" id="muDokter"></div>
-  </div>
-  <div class="kb-card mb-3" style="padding:12px 8px 8px">
-    <div class="px-2 mb-1"><b style="color:var(--heading-color)">Per poli <span class="kb-sub" style="font-weight:400;font-size:13px">· peringkat dari yang paling tepat waktu</span></b></div>
-    <div class="kb-tbl-wrap" id="muPoli"></div>
+    <div class="kb-tbl-wrap" id="muTabel"></div>
   </div>
 </section>
-<h2 class="kb-sec-title mt-4 mb-2" style="font-size:1.2rem">Kabar perubahan jadwal ke pasien</h2>
 @endif
+<h2 class="st-bagian">Kabar perubahan jadwal ke pasien</h2>
+<p class="kb-live mb-3" id="mtLive">Memuat…</p>
 <div id="mtKartu" class="row g-3 mb-3"></div>
-<h2 class="kb-sec-title mt-4 mb-2" style="font-size:1.2rem">Per perubahan jadwal</h2>
-<div id="mtEvents" class="mb-4"></div>
+<section class="kb-card gr-kartu mb-3"><div class="hm-kepala"><h2>Daftar perubahan jadwal</h2></div><div id="mtEvents"></div></section>
+<section class="kb-card gr-kartu mb-3"><div class="hm-kepala"><h2>Jejak audit</h2>
+  <div class="st-cari"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="auQ" maxlength="80" autocomplete="off" placeholder="Cari pelaku, aksi, atau objek" aria-label="Cari jejak audit"></div></div>
+  <div id="mtAudit"></div></section>
 @if ($u['role'] === 'ADMIN')
-<h2 class="kb-sec-title mt-4 mb-2" style="font-size:1.2rem">Ekspor FHIR R4 <span class="kb-sub" style="font-size:.8rem">(bukti kesiapan SATUSEHAT, belum dikirim)</span></h2>
+<h2 class="st-bagian">Ekspor FHIR R4 <span>(bukti kesiapan SATUSEHAT, belum dikirim)</span></h2>
 <div class="kb-card mb-4"><div class="d-flex gap-2 flex-wrap">
   @php
     $hari = Waktu::tanggal(Waktu::sekarang());
@@ -48,11 +46,9 @@
     <a class="kb-btn sm ghost" target="_blank" rel="noopener" href="{{ url('api/fhir?r=' . $p) }}"><i class="bi bi-braces"></i> {{ $l }}</a>
   @endforeach</div></div>
 @endif
-<h2 class="kb-sec-title mt-4 mb-2" style="font-size:1.2rem">Jejak audit terbaru</h2>
-<div id="mtAudit"></div>
 @push('skrip')
 @if (in_array($u['role'], ['ADMIN', 'HUMAS'], true))
-<script src="{{ url('assets/js/mutu.js') }}?v=4"></script>
+<script src="{{ url('assets/js/mutu.js') }}?v=5"></script>
 @endif
 @endpush
 @endsection

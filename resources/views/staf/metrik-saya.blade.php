@@ -9,7 +9,7 @@
     $pil = fn ($st) => $st ? '<span class="pil ' . ['baik' => 'ok', 'perhatian' => 'telat', 'buruk' => 'batal'][$st] . '">' . ['baik' => 'Sesuai target', 'perhatian' => 'Sedikit di bawah target', 'buruk' => 'Di bawah target'][$st] . '</span>' : '';
 @endphp
 <div class="staf-h"><div><h1>Metrik Saya</h1><div class="kb-sub">{{ $m['nama'] }} · {{ $m['label'] }}</div></div>
-  <div class="kb-chips">@foreach ([7 => '7 hari', 30 => '30 hari', 60 => '60 hari'] as $h => $x)<a class="kb-chip{{ $m['hari'] === $h ? ' on' : '' }}" href="{{ url('staf/metrik_saya?hari=' . $h) }}">{{ $x }}</a>@endforeach</div></div>
+  <form method="get" class="st-periode">@include('partials.periode')</form></div>
 @if ($m['contoh'])<div class="kb-alert warn mb-3"><i class="bi bi-info-circle-fill"></i><div><b>Data contoh untuk demo.</b> Ketepatan waktu, konfirmasi, dan pembatalan memakai riwayat buatan yang digabung dengan data dari sistem, jadi <b>bukan kinerja dokter sebenarnya</b>. Karena itu nama disamarkan menjadi {{ $m['nama'] }}, sama seperti di halaman Metrik Humas.</div></div>@endif
 
 <div class="row g-3 mb-3">
@@ -23,11 +23,11 @@
   @php
       $hasil = ['jenis' => 'donat', 'total' => $t['sesi'], 'satuan' => 'praktik', 'bagian' => [['nama' => 'Tepat waktu', 'n' => $t['tepat'], 'warna' => 'hijau'], ['nama' => 'Terlambat', 'n' => $t['terlambat'], 'warna' => 'kuning'], ['nama' => 'Batal', 'n' => $t['batal'], 'warna' => 'pink']]];
       $garis = ['jenis' => 'garis', 'satuan' => '%', 'maks' => 100, 'target' => $m['target']['tepat'],
-          'label' => array_map(fn ($w) => ['pendek' => substr($w['label'], 3), 'penuh' => 'Minggu ' . substr($w['label'], 3) . ', ' . $w['tepat'] . ' dari ' . $w['berjalan'] . ' praktik'], $m['tren']),
+          'label' => array_map(fn ($w) => ['pendek' => $w['pendek'], 'penuh' => $w['penuh'] . ', ' . $w['tepat'] . ' dari ' . $w['berjalan'] . ' praktik'], $m['tren']),
           'seri' => [['nama' => 'Tepat waktu', 'warna' => 'biru', 'nilai' => array_column($m['tren'], 'persen_tepat')]]];
   @endphp
   <div class="col-md-6 col-lg-4"><div class="kb-card gr-kartu h-100"><h3>Hasil praktik</h3><div data-grafik="{{ json_encode($hasil) }}"></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="kb-card gr-kartu h-100"><h3>Ketepatan waktu per minggu</h3>@if ($m['tren'])<div data-grafik="{{ json_encode($garis) }}"></div>@else<p class="gr-kosong">Belum ada praktik pada periode ini.</p>@endif</div></div>
+  <div class="col-md-6 col-lg-4"><div class="kb-card gr-kartu h-100"><h3>Ketepatan waktu per {{ $periode->bulan ? 'minggu' : 'bulan' }}</h3>@if ($t['berjalan'])<div data-grafik="{{ json_encode($garis) }}"></div>@else<p class="gr-kosong">Belum ada praktik pada periode ini.</p>@endif</div></div>
   <div class="col-lg-4"><div class="kb-card gr-kartu h-100"><h3>Pelayanan pasien</h3>
     <dl class="jd-dl">
       <dt>Pasien selesai dilayani</dt><dd>{{ $l['selesai'] }}</dd>

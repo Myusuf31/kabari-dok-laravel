@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\Kueri;
+use App\Support\Periode;
 use App\Support\Teks;
 use App\Support\Waktu;
 
@@ -21,7 +22,7 @@ class Laporan
             AVG(terkirim - ?) AS rata, MAX(terkirim - ?) AS maks FROM notif WHERE event_id = ? AND tujuan_tipe = 'PASIEN'", [$e['dibuat'], $e['dibuat'], $e['id']]);
         $pl = json_decode($e['payload'] ?: '{}', true) ?: [];
         return ['id' => (int) $e['id'], 'jenis' => $e['jenis'], 'sumber' => $e['sumber'], 'dokter' => $e['dokter'], 'poli' => $e['poli'], 'tanggal' => $e['tanggal'],
-            'tanggal_label' => Waktu::pendek($e['tanggal']), 'jam_mulai' => $e['jam_mulai'], 'delay' => $pl['delay'] ?? null, 'jam' => Waktu::jam((int) $e['dibuat']), 'hari' => Waktu::tanggal((int) $e['dibuat']),
+            'tanggal_label' => Waktu::pendek($e['tanggal']), 'jam_mulai' => $e['jam_mulai'], 'delay' => $pl['delay'] ?? null, 'jam' => Waktu::jam((int) $e['dibuat']), 'hari' => Waktu::tanggal((int) $e['dibuat']), 'hari_label' => Waktu::pendek(Waktu::tanggal((int) $e['dibuat'])),
             'terdampak' => (int) $c['terdampak'], 'terkirim' => (int) $c['terkirim'], 'membalas' => (int) $c['membalas'], 'perlu_ditelepon' => (int) $c['perlu_ditelepon'],
             'ditelepon' => (int) $c['ditelepon'], 'gagal' => (int) $c['gagal'],
             'detik_terkirim' => $c['rata'] === null ? null : round((float) $c['rata'] / 1000, 1), 'detik_terakhir' => $c['maks'] === null ? null : round((float) $c['maks'] / 1000, 1)];
@@ -59,14 +60,15 @@ class Laporan
         return ['hari' => $hari];
     }
 
-    public static function metrik(): array {
-        $events = self::daftarEvent(0);
+    public static function metrik(Periode $p): array {
+        $ms = $p->ms(); $tgl = [$p->dari, $p->sampai];
+        $events = array_map(self::ringkasEvent(...), Kueri::semua(self::SQL_EVENT . " WHERE e.jenis IN ('BATAL','TERLAMBAT') AND e.dibuat >= ? AND e.dibuat < ? ORDER BY e.id DESC", $ms));
         $tot = ['terdampak' => 0, 'membalas' => 0, 'manual' => 0];
         foreach ($events as $e) { $tot['terdampak'] += $e['terdampak']; $tot['membalas'] += $e['membalas']; $tot['manual'] += $e['perlu_ditelepon'] + $e['ditelepon']; }
-        $n = Kueri::satu("SELECT COUNT(*) AS n, COALESCE(SUM(n.terkirim - e.dibuat <= 60000), 0) AS cepat FROM notif n JOIN perubahan e ON e.id = n.event_id WHERE n.tujuan_tipe = 'PASIEN' AND n.terkirim IS NOT NULL");
-        $c = Kueri::satu("SELECT COUNT(*) AS n, COALESCE(SUM(p.consent = 1 AND CHAR_LENGTH(p.no_wa) >= 10), 0) AS ok FROM kunjungan k JOIN pasien p ON p.id = k.pasien_id");
+        $n = Kueri::satu("SELECT COUNT(*) AS n, COALESCE(SUM(n.terkirim - e.dibuat <= 60000), 0) AS cepat FROM notif n JOIN perubahan e ON e.id = n.event_id WHERE n.tujuan_tipe = 'PASIEN' AND n.terkirim IS NOT NULL AND e.dibuat >= ? AND e.dibuat < ?", $ms);
+        $c = Kueri::satu("SELECT COUNT(*) AS n, COALESCE(SUM(p.consent = 1 AND CHAR_LENGTH(p.no_wa) >= 10), 0) AS ok FROM kunjungan k JOIN pasien p ON p.id = k.pasien_id JOIN sesi s ON s.id = k.sesi_id WHERE s.tanggal BETWEEN ? AND ?", $tgl);
         $pct = fn($a, $b) => $b ? round($a / $b * 100, 1) : null;
-        $bayar = Kueri::satu("SELECT COALESCE(SUM(jenis_bayar = 'BPJS'), 0) AS bpjs, COALESCE(SUM(jenis_bayar = 'UMUM'), 0) AS umum FROM kunjungan");
+        $bayar = Kueri::satu("SELECT COALESCE(SUM(jenis_bayar = 'BPJS'), 0) AS bpjs, COALESCE(SUM(jenis_bayar = 'UMUM'), 0) AS umum FROM kunjungan k JOIN sesi s ON s.id = k.sesi_id WHERE s.tanggal BETWEEN ? AND ?", $tgl);
         return [
             'pasien_bpjs' => (int) $bayar['bpjs'], 'pasien_umum' => (int) $bayar['umum'], 'persen_bpjs' => $pct((int) $bayar['bpjs'], (int) $bayar['bpjs'] + (int) $bayar['umum']),
             'jumlah_perubahan' => count($events), 'pasien_terdampak' => $tot['terdampak'],
@@ -79,9 +81,17 @@ class Laporan
         ];
     }
 
-    public static function audit(int $limit = 60): array {
-        $rows = Kueri::semua('SELECT * FROM audit_log ORDER BY id DESC LIMIT ' . (int) $limit);
-        foreach ($rows as &$a) { $a['jam'] = Waktu::jam((int) $a['at']); $a['tanggal'] = Waktu::tanggal((int) $a['at']); }
-        return $rows;
+    /** Jejak audit per halaman, bisa dicari berdasarkan pelaku, aksi, atau objek ("komplain #5"). */
+    public static function audit(Periode $p, string $q = '', int $halaman = 1, int $per = 10): array {
+        $w = 'at >= ? AND at < ?'; $prm = $p->ms();
+        foreach (preg_split('/\s+/', mb_substr(trim($q), 0, 80), -1, PREG_SPLIT_NO_EMPTY) as $kata) {     // setiap kata harus cocok
+            $w .= " AND CONCAT_WS(' ', aktor, aksi, REPLACE(aksi, '_', ' '), entitas, CONCAT('#', entitas_id)) LIKE ?";
+            $prm[] = Komplain::pola($kata);
+        }
+        $total = (int) Kueri::nilai("SELECT COUNT(*) FROM audit_log WHERE $w", $prm);
+        $halaman = max(1, min($halaman, (int) ceil($total / $per) ?: 1));
+        $rows = Kueri::semua("SELECT id, aktor, aksi, entitas, entitas_id, at FROM audit_log WHERE $w ORDER BY id DESC LIMIT $per OFFSET " . ($halaman - 1) * $per, $prm);
+        foreach ($rows as &$a) { $a['jam'] = Waktu::jam((int) $a['at']); $a['tanggal'] = Waktu::pendek(Waktu::tanggal((int) $a['at'])); }
+        return ['items' => $rows, 'total' => $total, 'halaman' => $halaman, 'per' => $per];
     }
 }
