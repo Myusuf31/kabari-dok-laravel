@@ -65,7 +65,7 @@
     <h3 class="mb-1"><span class="ss-no">4</span> Kirim kunjungan (Encounter)</h3>
     <div class="kb-sub mb-2" style="font-size:13px">Data kunjungan rawat jalan dari KABARI-DOK (poli, dokter, waktu) dikirim ke SATUSEHAT untuk pasien dengan NIK yang diisi. Dokter pada kode booking harus sudah dipasangkan (langkah 2).</div>
     <form method="post" class="row g-2">@csrf<input type="hidden" name="aksi" value="encounter">
-      <div class="col-sm-5"><input class="form-control" name="kode" maxlength="8" placeholder="Kode booking" value="{{ $kodeContoh }}" required></div>
+      <div class="col-sm-5"><input class="form-control" name="kode" maxlength="8" placeholder="Kode booking, cth: QYPR3C" aria-label="Kode booking (bukan nomor antrean)" value="{{ $kodeContoh }}" required></div>
       <div class="col-sm-7 d-flex gap-2"><input class="form-control" name="nik" inputmode="numeric" maxlength="16" placeholder="NIK pasien (dummy)" required><button class="kb-btn"{!! $lengkap ? '' : ' disabled' !!}><i class="bi bi-send"></i> Kirim</button></div>
     </form>
   </div></div>

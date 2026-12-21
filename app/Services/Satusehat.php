@@ -149,7 +149,9 @@ class Satusehat
     /** Kirim kunjungan (Encounter rawat jalan) berdasarkan kode booking KABARI-DOK + NIK pasien (NIK tidak disimpan). */
     public static function kirimEncounter(string $kode, string $nikPasien, string $oleh): array {
         $k = Kueri::satu('SELECT k.*, p.nama AS pasien FROM kunjungan k JOIN pasien p ON p.id = k.pasien_id WHERE k.kode = ?', [strtoupper(trim($kode))]);
-        if (!$k) throw new GalatKabari(404, 'Kode booking tidak ditemukan.');
+        if (!$k) throw new GalatKabari(404, preg_match('/^[A-Z]{2}-?\d+$/i', trim($kode))
+            ? 'Yang diisi adalah nomor antrean (mis. AN-001). Isi kode booking 6 huruf/angka di bawah nomor antrean pada tiket, contoh: QYPR3C.'
+            : 'Kode booking tidak ditemukan di situs ini. Pastikan kode diketik dari tiket di situs yang sama (online atau laptop), contoh: QYPR3C.');
         $s = Kueri::satu('SELECT s.*, d.nama AS dokter, d.slug, p.id AS pid, p.kode AS poli_kode, p.nama AS poli FROM sesi s JOIN dokter d ON d.id = s.dokter_id JOIN poli p ON p.id = s.poli_id WHERE s.id = ?', [$k['sesi_id']]);
         $prac = self::ambilPeta(self::kunciDokter($s['slug']));
         if (!$prac) throw new GalatKabari(409, "Dokter {$s['dokter']} belum dipasangkan dengan ID nakes SATUSEHAT (langkah 2).");
