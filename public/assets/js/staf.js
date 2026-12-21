@@ -34,7 +34,7 @@
   /** Satu baris sesi: jam, dokter, status, antrean, lalu aksi. Dipakai Ringkasan, Papan Poli, dan Dashboard Dokter. */
   function baris(s, aksi) {
     return '<div class="st-jam">' + esc(s.jam_mulai) + '<small>s.d. ' + esc(s.jam_selesai) + '</small></div>' +
-      '<div class="st-dok"><b>' + esc(s.dokter) + '</b><span>' + esc(s.poli) + (s.tutup ? ' · pendaftaran ditutup' : '') + '</span></div>' +
+      '<div class="st-dok"><b>' + esc(s.dokter) + '</b><span>' + esc(s.poli) + (s.tutup ? ' · pendaftaran ditutup' : !aktif(s) ? '' : s.tutup_online ? ' · online tutup, daftar di loket' : s.batas_online && s.buka_online ? ' · online dibuka manual' : '') + '</span></div>' +
       '<div class="st-stat">' + (macet(s) ? '<span class="pil batal"><i class="bi bi-telephone-fill" aria-hidden="true"></i>Belum menjawab, telepon</span>' : pil(s)) + '</div>' +
       '<div class="st-antre">' + (s.terdaftar ? '<b>' + s.sisa + ' antre</b> <span>' + s.dilayani + ' dari ' + s.terdaftar + ' dilayani</span>' + (s.sedang ? '<span>Sekarang ' + esc(s.sedang) + '</span>' : '') : '<span>Belum ada pasien</span>') + '</div>' + (aksi || '');
   }
@@ -161,7 +161,10 @@
       it('status', 'TERLAMBAT', 15, 'Terlambat 15 menit', 'bi-hourglass-split') + it('status', 'TERLAMBAT', 30, 'Terlambat 30 menit', 'bi-hourglass-split') + it('status', 'TERLAMBAT', 60, 'Terlambat 60 menit', 'bi-hourglass-split') +
       '<button type="button" data-sesi="' + i + '" data-aksi="status" data-jenis="TERLAMBAT" data-lain="1"><i class="bi bi-pencil-square"></i>Terlambat lainnya (tulis menit)</button>' +
       it('konfirmasi', '', 0, 'Minta konfirmasi dokter (WA)', 'bi-whatsapp', false, 'Kirim permintaan konfirmasi kehadiran ke WhatsApp ' + s.dokter + '?') +
-      '<hr>' + (s.tutup ? '' : it('tutup', '', 0, 'Tutup pendaftaran', 'bi-door-closed', false, 'Tutup pendaftaran untuk sesi ini?')) +
+      '<hr>' + (s.tutup || !s.batas_online ? '' : s.buka_online
+        ? it('online', 'OTOMATIS', 0, 'Tutup lagi pendaftaran online', 'bi-phone', false, 'Tutup lagi pendaftaran online sesi ini? Pasien baru diarahkan mendaftar di loket.')
+        : it('online', 'BUKA', 0, 'Buka pendaftaran online', 'bi-phone', false, 'Buka lagi pendaftaran online untuk sesi ' + s.dokter + ' sampai praktik selesai? Pakai saat poli sedang sepi.')) +
+      (s.tutup ? '' : it('tutup', '', 0, 'Tutup pendaftaran', 'bi-door-closed', false, 'Tutup pendaftaran untuk sesi ini?')) +
       it('status', 'BATAL', 0, 'Batalkan praktik', 'bi-x-octagon', true, 'Batalkan praktik ' + s.dokter + '? Semua pasien terdaftar (' + s.sisa + ') akan dikabari lewat WhatsApp.') + '</div></div>';
   }
 

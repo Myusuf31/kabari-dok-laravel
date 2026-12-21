@@ -37,6 +37,7 @@
     var persen = s.terdaftar ? Math.round(s.dilayani / s.terdaftar * 100) : 0;
     var aksi = s.bisa_daftar
       ? '<a class="kb-btn sm" href="' + BASE + '/daftar?sesi=' + s.id + '">Daftar <i class="bi bi-arrow-right"></i></a>'
+      : s.daftar_loket ? '<span class="kb-sub">Online ditutup, daftar di loket</span>'
       : '<span class="kb-sub">' + (s.status === 'BATAL' ? 'Tidak menerima pendaftaran' : s.status === 'SELESAI' ? 'Praktik selesai' : 'Pendaftaran ditutup') + '</span>';
     return '<div class="col-12 col-md-6 col-xl-4"><article class="kb-card kb-sesi ' + s.kelas + '">' +
       '<div class="top"><div><div class="dok">' + esc(s.dokter) + '</div><div class="kb-sub"><i class="bi bi-clock"></i> ' + esc(s.jam_mulai) + '–' + esc(s.jam_selesai) + ' WIB</div></div>' +

@@ -96,7 +96,7 @@
 
 <script src="{{ url('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url('assets/js/main.js?v=3') }}"></script>
-<script src="{{ url('assets/js/kabari.js') }}?v=5"></script>
+<script src="{{ url('assets/js/kabari.js') }}?v=6"></script>
 <script src="{{ url('assets/js/chat.js') }}?v=1"></script>
 @stack('skrip')
 </body>

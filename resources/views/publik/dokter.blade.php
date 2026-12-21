@@ -84,6 +84,8 @@
             </div>
             @if ($s['bisa_daftar'])
               <a class="kb-btn sm" href="{{ url('daftar?sesi=' . $s['id']) }}">Daftar</a>
+            @elseif ($s['daftar_loket'])
+              <span class="kb-sub" style="max-width:9rem;text-align:right">Online ditutup, daftar di loket</span>
             @else
               <span class="kb-sub">{!! $s['status'] === 'BATAL' ? 'Dibatalkan' : ($s['status'] === 'SELESAI' ? 'Selesai' : 'Ditutup') !!}</span>
             @endif

@@ -73,9 +73,9 @@
 <div id="kbToast" class="kb-toast" role="status" aria-live="polite"></div>
 <script src="{{ url('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url('assets/js/main.js?v=3') }}"></script>
-<script src="{{ url('assets/js/kabari.js') }}?v=2"></script>
+<script src="{{ url('assets/js/kabari.js') }}?v=6"></script>
 <script src="{{ url('assets/js/grafik.js') }}?v=1"></script>
-<script src="{{ url('assets/js/staf.js') }}?v=10"></script>
+<script src="{{ url('assets/js/staf.js') }}?v=11"></script>
 @stack('skrip')
 </body>
 </html>

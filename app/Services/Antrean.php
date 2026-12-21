@@ -18,6 +18,8 @@ class Antrean
         'TERJADWAL' => 'Sesuai jadwal', 'MENUNGGU_KONFIRMASI' => 'Menunggu konfirmasi dokter', 'TERKONFIRMASI' => 'Dokter konfirmasi hadir',
         'TERLAMBAT' => 'Dokter terlambat', 'BERLANGSUNG' => 'Sedang praktik', 'SELESAI' => 'Praktik selesai', 'BATAL' => 'Praktik dibatalkan',
     ];
+    public const TUTUP_ONLINE_MENIT = 180;   // pendaftaran online tutup 3 jam sebelum jam mulai praktik (Admin/Admisi bisa membukanya lagi per sesi)
+    public const PESAN_TUTUP_ONLINE = 'Pendaftaran online untuk sesi ini sudah ditutup (3 jam sebelum praktik). Silakan mendaftar langsung di loket pendaftaran rumah sakit, dan pantau aktivitas poli di halaman Pantau Poli.';
     public const MAKS_HARI_DAFTAR = 7;        // pasien boleh mendaftar untuk hari ini s.d. 7 hari ke depan
     public const AKTIF = "('TERDAFTAR','DILAYANI')";
     public const TERHITUNG = "('TERDAFTAR','DILAYANI','SELESAI','TIDAK_HADIR')";
@@ -117,6 +119,8 @@ class Antrean
         if ($s['tutup']) throw new GalatKabari(409, 'Pendaftaran untuk sesi ini sudah ditutup.');
         if (Waktu::keMs($s['tanggal'], $s['jam_selesai']) < Waktu::sekarang()) throw new GalatKabari(409, 'Jam praktik sesi ini sudah lewat.');
         if ($s['tanggal'] > Waktu::tambahHari(Waktu::tanggal(Waktu::sekarang()), self::MAKS_HARI_DAFTAR)) throw new GalatKabari(409, 'Pendaftaran hanya bisa untuk ' . self::MAKS_HARI_DAFTAR . ' hari ke depan. Pilih tanggal yang lebih dekat.');
+        // pindah jadwal karena praktik dibatalkan RS tetap boleh memilih sesi hari ini; pendaftaran loket tidak terkena batas ini
+        if (($a['sumber'] ?? 'ONLINE') === 'ONLINE' && empty($a['gantiKunjungan']) && self::tutupOnline($s)) throw new GalatKabari(409, self::PESAN_TUTUP_ONLINE);
         $nama = trim((string) ($a['nama'] ?? ''));
         if (mb_strlen($nama) < 2) throw new GalatKabari(400, 'Isi nama pasien.');
         if (strlen(Teks::normWa($a['noWa'] ?? '')) < 10) throw new GalatKabari(400, 'Isi nomor WhatsApp yang aktif.');
@@ -174,6 +178,16 @@ class Antrean
     }
 
     // ---------- ringkasan sesi (dipakai Pantau Poli, tiket, dashboard) ----------
+    /** Sudah masuk batas 3 jam sebelum jam mulai praktik (terlepas dari dibuka manual atau tidak). */
+    public static function dalamBatasOnline(array $s): bool {
+        return Waktu::sekarang() >= Waktu::keMs($s['tanggal'], $s['jam_mulai']) - self::TUTUP_ONLINE_MENIT * 60000;
+    }
+
+    /** Pendaftaran online tertutup otomatis: dalam batas 3 jam dan belum dibuka manual oleh Admin/Admisi. */
+    public static function tutupOnline(array $s): bool {
+        return self::dalamBatasOnline($s) && empty($s['buka_online']);
+    }
+
     public static function ringkasSesi(array $s): array {
         $c = Kueri::satu("SELECT
             COALESCE(SUM(status IN " . self::TERHITUNG . "), 0) AS terdaftar, COALESCE(SUM(status = 'SELESAI'), 0) AS dilayani,
@@ -183,11 +197,14 @@ class Antrean
             COALESCE(SUM(jenis_bayar = 'BPJS' AND status IN " . self::TERHITUNG . "), 0) AS bpjs,
             MAX(CASE WHEN status IN " . self::AKTIF . " THEN estimasi END) AS estimasi_terakhir
             FROM kunjungan WHERE sesi_id = ?", [$s['id']]);
+        $belum = Waktu::sekarang() < Waktu::keMs($s['tanggal'], $s['jam_selesai']);
         $sedang = $s['sedang_dilayani'] ? $s['poli_kode'] . '-' . str_pad((string) $s['sedang_dilayani'], 3, '0', STR_PAD_LEFT) : null;
         $selesai = $c['estimasi_terakhir'] ? (int) $c['estimasi_terakhir'] + (int) round($s['avg_min'] * 60000) : null;
         return [
             'id' => (int) $s['id'], 'tanggal' => $s['tanggal'], 'jam_mulai' => $s['jam_mulai'], 'jam_selesai' => $s['jam_selesai'],
             'status' => $s['status'], 'label_status' => self::LABEL_STATUS[$s['status']], 'delay' => (int) $s['delay'], 'tutup' => (bool) $s['tutup'],
+            // setelah jam praktik selesai tidak ada lagi yang perlu dibuka/ditutup
+            'batas_online' => $belum && self::dalamBatasOnline($s), 'buka_online' => (bool) ($s['buka_online'] ?? false), 'tutup_online' => $belum && self::tutupOnline($s),
             'dokter_id' => (int) $s['dokter_id'], 'dokter' => $s['dokter'], 'poli_id' => (int) $s['poli_id'], 'poli' => $s['poli'],
             'poli_kode' => $s['poli_kode'], 'avg_min' => (float) $s['avg_min'], 'sedang' => $sedang,
             'terdaftar' => (int) $c['terdaftar'], 'dilayani' => (int) $c['dilayani'], 'sisa' => (int) $c['sisa'],
@@ -210,10 +227,12 @@ class Antrean
         return [
             'id' => $r['id'], 'poli_id' => $r['poli_id'], 'poli' => $r['poli'], 'poli_kode' => $r['poli_kode'], 'dokter' => $r['dokter'],
             'dokter_id' => $r['dokter_id'], 'jam_mulai' => $r['jam_mulai'], 'jam_selesai' => $r['jam_selesai'], 'status' => $st,
-            'kelas' => $kelas, 'label' => $label, 'delay' => $r['delay'], 'tutup' => $r['tutup'], 'sedang' => $r['sedang'],
+            'kelas' => $kelas, 'label' => $label, 'delay' => $r['delay'], 'tutup' => $r['tutup'], 'tutup_online' => $r['tutup_online'], 'sedang' => $r['sedang'],
             'terdaftar' => $r['terdaftar'], 'dilayani' => $r['dilayani'], 'sisa' => $r['sisa'],
             'perkiraan_selesai' => $r['perkiraan_selesai'], 'mulai_efektif' => $r['mulai_efektif'],
-            'bisa_daftar' => !in_array($st, ['BATAL', 'SELESAI'], true) && !$r['tutup'],
+            'bisa_daftar' => !in_array($st, ['BATAL', 'SELESAI'], true) && !$r['tutup'] && !$r['tutup_online'],
+            // tertutup hanya karena batas 3 jam: pasien diarahkan ke loket
+            'daftar_loket' => !in_array($st, ['BATAL', 'SELESAI'], true) && !$r['tutup'] && $r['tutup_online'],
         ];
     }
 }

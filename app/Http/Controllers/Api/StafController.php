@@ -158,6 +158,18 @@ class StafController extends Controller
                 OperasionalPoli::ubahStatusSesi($id, 'TUTUP_PENDAFTARAN', [], $sumber, $aktor);
                 $pesan = 'Pendaftaran ditutup.';
                 break;
+            case 'online':          // buka lagi pendaftaran online dalam batas 3 jam sebelum praktik, atau kembalikan ke tutup otomatis
+                if (! in_array($u->role, self::ADMISI, true)) {
+                    throw new GalatKabari(403, 'Hanya Admin dan Admisi yang bisa mengatur pendaftaran online.');
+                }
+                if (in_array($s['status'], ['BATAL', 'SELESAI'], true) || $s['tutup']) {
+                    throw new GalatKabari(409, 'Sesi ini sudah tidak menerima pendaftaran.');
+                }
+                $buka = ($in['jenis'] ?? '') === 'BUKA';
+                Kueri::jalankan('UPDATE sesi SET buka_online = ? WHERE id = ?', [$buka ? 1 : 0, $id]);
+                Audit::catat($aktor, $buka ? 'ONLINE_DIBUKA' : 'ONLINE_TUTUP_OTOMATIS', 'sesi', $id);
+                $pesan = $buka ? 'Pendaftaran online sesi ini dibuka lagi sampai praktik selesai.' : 'Pendaftaran online kembali tertutup otomatis (3 jam sebelum praktik).';
+                break;
             case 'mulai':
                 OperasionalPoli::mulaiSesi($id, $aktor);
                 $pesan = 'Sesi dimulai.';

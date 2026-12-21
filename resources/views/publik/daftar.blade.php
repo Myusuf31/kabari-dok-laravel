@@ -9,6 +9,7 @@
     $sesiLain = Publik::sesiDokter((int) $s['dokter_id'], Waktu::tanggal(Waktu::sekarang()), Antrean::MAKS_HARI_DAFTAR + 1);
     $r = Antrean::sesiPublik(Antrean::ringkasSesi($s));
     $r['bisa_daftar'] = (bool) array_filter($sesiLain, fn($x) => $x['id'] === (int) $s['id'] && $x['bisa_daftar']);      // di luar H+7 atau sudah lewat: tidak bisa
+    $r['daftar_loket'] = (bool) array_filter($sesiLain, fn($x) => $x['id'] === (int) $s['id'] && $x['daftar_loket']);
     $sehari = array_filter($sesiLain, fn($x) => $x['tanggal'] === $s['tanggal'] && $x['bisa_daftar']);
 @endphp
 @include('partials.judul', ['judul' => 'Daftar Poli ' . $s['poli'], 'sub' => $s['dokter'], 'crumbs' => ['Buat Janji' => 'poli', 'Dokter' => 'dokter?id=' . $s['dokter_id']]])
@@ -18,7 +19,7 @@
 <section class="kb-sec"><div class="container" style="max-width:620px">
   <div class="kb-card mb-3">
     <h3 class="mb-1">Pilih tanggal</h3>
-    <div class="kb-sub mb-3">Hari ini sampai {{ Antrean::MAKS_HARI_DAFTAR }} hari ke depan. Pilih tanggal dulu, baru isi formulir.</div>
+    <div class="kb-sub mb-3">Hari ini sampai {{ Antrean::MAKS_HARI_DAFTAR }} hari ke depan. Pendaftaran online tutup 3 jam sebelum praktik dimulai. Pilih tanggal dulu, baru isi formulir.</div>
     @include('partials.tanggal-daftar', ['dokterId' => (int) $s['dokter_id'], 'sesi' => $sesiLain, 'pilih' => $s['tanggal'], 'tautan' => fn($t, $buka) => url('daftar?sesi=' . $buka[0]['id'])])
     @if (count($sehari) > 1)
       <div class="kb-chips mt-3" aria-label="Pilih jam">@foreach ($sehari as $x)<a class="kb-chip{{ $x['id'] === (int) $s['id'] ? ' on' : '' }}" href="{{ url('daftar?sesi=' . $x['id']) }}">{{ $x['jam_mulai'] }}–{{ $x['jam_selesai'] }}</a>@endforeach</div>
@@ -37,7 +38,9 @@
     </div>
   </div>
 
-  @if (!$r['bisa_daftar'])
+  @if ($r['daftar_loket'])
+    <div class="kb-alert warn" role="status"><i class="bi bi-shop"></i><div><b>Pendaftaran online sesi ini sudah ditutup</b> karena kurang dari 3 jam sebelum praktik. Silakan mendaftar langsung di <b>loket pendaftaran</b> rumah sakit, dan pantau aktivitas poli di <a href="{{ url('pantau') }}">Pantau Poli</a>.</div></div>
+  @elseif (!$r['bisa_daftar'])
     <div class="kb-alert err"><i class="bi bi-x-octagon-fill"></i><div>Sesi ini tidak menerima pendaftaran. Pilih tanggal lain di atas atau <a href="{{ url('dokter?id=' . $s['dokter_id']) }}">lihat jadwal dokter</a>.</div></div>
   @else
   <form class="kb-card kb-form" method="post" action="{{ url('daftar') }}" novalidate>

@@ -44,7 +44,9 @@ class Publik
         return array_map(function ($s) {
             $r = Antrean::sesiPublik(Antrean::ringkasSesi($s));
             $r['tanggal'] = $s['tanggal'];
-            $r['bisa_daftar'] = $r['bisa_daftar'] && Waktu::keMs($s['tanggal'], $s['jam_selesai']) > Waktu::sekarang();
+            $belumLewat = Waktu::keMs($s['tanggal'], $s['jam_selesai']) > Waktu::sekarang();
+            $r['bisa_daftar'] = $r['bisa_daftar'] && $belumLewat;
+            $r['daftar_loket'] = $r['daftar_loket'] && $belumLewat;
             $r['estimasi_baru'] = $r['bisa_daftar'] ? Waktu::jam(Antrean::estimasiPendaftarBaru(Antrean::sesiLengkap((int) $s['id']))) : null;
             return $r;
         }, $rows);
@@ -60,7 +62,8 @@ class Publik
             $ada = array_values(array_filter($sesi, fn($s) => $s['tanggal'] === $t));
             $buka = array_values(array_filter($ada, fn($s) => $s['bisa_daftar']));
             $libur = array_filter($cuti, fn($c) => $c['mulai'] <= $t && $c['selesai'] >= $t);
-            $label = $libur ? 'Cuti' : (!$ada ? 'Libur' : (!$buka ? (array_filter($ada, fn($s) => $s['status'] !== 'BATAL') ? 'Tutup' : 'Batal') : $buka[0]['jam_mulai'] . (count($buka) > 1 ? ' +' . (count($buka) - 1) : '')));
+            $loket = !$buka && array_filter($ada, fn($s) => $s['daftar_loket']);
+            $label = $libur ? 'Cuti' : (!$ada ? 'Libur' : ($loket ? 'Di loket' : (!$buka ? (array_filter($ada, fn($s) => $s['status'] !== 'BATAL') ? 'Tutup' : 'Batal') : $buka[0]['jam_mulai'] . (count($buka) > 1 ? ' +' . (count($buka) - 1) : ''))));
             $o[] = ['tanggal' => $t, 'label' => $label, 'terbuka' => $libur ? [] : $buka];
         }
         return $o;
